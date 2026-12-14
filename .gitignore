@@ -1,0 +1,47 @@
+# Unity generated
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]serSettings/
+MemoryCaptures/
+.utmp/
+.plastic/
+ProjectBackups/
+
+# Builds
+[Bb]uild/
+[Bb]uilds/
+*.apk
+*.aab
+*.app
+*.unitypackage
+*_BurstDebugInformation_DoNotShip/
+
+# IDE / project files
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Temp / OS
+*.tmp
+*.log
+sysinfo.txt
+crashlytics-build.properties
+.DS_Store*
+Thumbs.db
+Desktop.ini
+ignore.conf
+
+# Large archives (>100MB GitHub limit)
+*.zip
