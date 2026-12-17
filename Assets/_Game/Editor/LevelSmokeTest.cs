@@ -6,7 +6,7 @@ using System.Text;
 using UnityEditor;
 using UnityEngine;
 
-// Automatic logic smoke test for every level in PrototypeLevelList.
+// Automatic logic smoke test for every level in PrototypeLevelList (levels load directly and the Main Menu stays closed).
 // Enters Play mode in the open Prototype scene, loads each level, and per level:
 //  1. watches for 2.5 s: any boss falling out of the world, and bosses never inside the camera view;
 //  2. presses every button, breaks every shell, then hits every boss until it is knocked out

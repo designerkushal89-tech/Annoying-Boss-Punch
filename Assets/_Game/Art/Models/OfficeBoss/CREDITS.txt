@@ -1,0 +1,5 @@
+Suit_Male.fbx: "Ultimate Animated Character Pack" by Quaternius (quaternius.com), CC0 1.0.
+https://opengameart.org/content/animated-characters-pack
+Anim/*.fbx: animations from Mixamo (Adobe), free for use in games under the Mixamo terms.
+Recoloured in-game by Assets/_Game/Editor/OfficeBossSetup.cs to match Design/Mockups.
+Suit_Male.fbx: the leg-root bone "Body" is renamed "Pelv" (same length, binary patch) so Unity can map it as the humanoid Hips.

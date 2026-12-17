@@ -17,7 +17,7 @@ public static class Levels11To15Setup
 {
     const string LevelFolder = "Assets/_Game/Prefabs/Levels";
     const string PropsFolder = "Assets/_Game/Prefabs/Props";
-    const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_Superhero_Male_FullBody.prefab";
+    const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_OfficeBoss.prefab";
     const string LevelListPath = "Assets/_Game/Levels/PrototypeLevelList.asset";
     const string RequiredUnityVersion = "6000.3.28f1";
     const string SetupRequestFileName = "Levels11To15Setup.pending";

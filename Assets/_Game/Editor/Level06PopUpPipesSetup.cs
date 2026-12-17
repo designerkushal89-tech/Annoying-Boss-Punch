@@ -10,7 +10,7 @@ public static class Level06PopUpPipesSetup
 {
     const string LevelFolder = "Assets/_Game/Prefabs/Levels";
     const string LevelPath = LevelFolder + "/Level_06.prefab";
-    const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_Superhero_Male_FullBody.prefab";
+    const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_OfficeBoss.prefab";
     const string LevelListPath = "Assets/_Game/Levels/PrototypeLevelList.asset";
     const string PipeMaterialPath = "Assets/_Game/Prefabs/Props/Mat_Pipe.mat";
     const string RequiredUnityVersion = "6000.3.28f1";

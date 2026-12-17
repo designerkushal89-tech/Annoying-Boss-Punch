@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 public static class LevelKit
 {
     public const string PropsFolder = "Assets/_Game/Prefabs/Props";
-    public const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_Superhero_Male_FullBody.prefab";
+    public const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_OfficeBoss.prefab";
     public const float BossScale = 1.1484771f;
     public const float BossLocalY = 0.3868431f;
     public const float StageTopY = 0.36f;

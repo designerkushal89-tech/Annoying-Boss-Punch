@@ -5,7 +5,8 @@ using UnityEditor;
 using UnityEngine;
 
 // Enters Play mode and saves a screenshot of every UI screen to Logs/UI_*.png:
-// splash, HUD, Settings, Skins, Unlock Skin, Rate Us and Level Clear. Saved progress is restored afterwards.
+// splash, Main Menu, Level Select, HUD, Pause, Settings, Skins, Unlock Skin, Rate Us and Level Clear.
+// Saved progress is restored afterwards (and demo star ratings for Levels 1-11 are removed again).
 [InitializeOnLoad]
 public static class UIScreenshotTour
 {
@@ -13,7 +14,10 @@ public static class UIScreenshotTour
     const string PendingFileName = "UIScreenshotTour.pending";
     static string ProjectRoot => Directory.GetParent(Application.dataPath).FullName;
 
-    static readonly string[] SavedKeys = { "level", "ko", "total_ko", "highest_unlocked_level", "glove_skin", "rated" };
+    static readonly string[] SavedKeys = { "level", "ko", "total_ko", "highest_unlocked_level", "glove_skin", "rated",
+        "stars_level_1", "stars_level_2", "stars_level_3", "stars_level_4", "stars_level_5", "stars_level_6",
+        "stars_level_7", "stars_level_8", "stars_level_9", "stars_level_10", "stars_level_11", "stars_level_12" };
+    static readonly int[] DemoStars = { 3, 3, 2, 3, 1, 3, 2, 3, 3, 2, 3 };
     static int step;
     static float stepStart;
     static string savedPrefs;
@@ -56,6 +60,8 @@ public static class UIScreenshotTour
         PlayerPrefs.SetInt("highest_unlocked_level", 12);
         PlayerPrefs.SetInt("level", 11);
         PlayerPrefs.SetInt("total_ko", 17);
+        for (int i = 0; i < DemoStars.Length; i++) PlayerPrefs.SetInt("stars_level_" + (i + 1), DemoStars[i]);
+        PlayerPrefs.DeleteKey("stars_level_12");   // the level being played shows as current (yellow)
         PlayerPrefs.Save();
         SessionState.SetBool(RunKey, true);
         EditorApplication.isPlaying = true;
@@ -85,18 +91,24 @@ public static class UIScreenshotTour
             {
                 case 0: if (UIManager.I != null && t > 2.5f) { UIManager.I.splashSeconds = 4f; UIManager.I.StartCoroutine((System.Collections.IEnumerator)Call("Splash")); Next(); } break;   // replay the splash for its shot
                 case 1: if (t > 1.5f) { Shot("01_Splash"); Next(); } break;
-                case 2: if (t > 4.5f) { Shot("02_HUD"); Next(); } break;
-                case 3: if (t > 1.5f) { UIManager.I.OpenSettings(); Next(); } break;
-                case 4: if (t > 1.2f) { Shot("03_Settings"); Next(); } break;
-                case 5: if (t > 1.2f) { UIManager.I.CloseSettings(); UIManager.I.OpenSkins(); Next(); } break;
-                case 6: if (t > 1.2f) { Shot("04_Skins"); Next(); } break;
-                case 7: if (t > 1.2f) { Call("OnSkinTile", 9); Next(); } break;
-                case 8: if (t > 1.2f) { Shot("05_UnlockSkin"); Next(); } break;
-                case 9: if (t > 1.2f) { Call("CloseAllPopups"); Call("OpenRateUs", new Action(() => { })); Next(); } break;
-                case 10: if (t > 1.2f) { Shot("06_RateUs"); Next(); } break;
-                case 11: if (t > 1.2f) { Call("CloseAllPopups"); UIManager.I.ShowComplete(); Next(); } break;
-                case 12: if (t > 1.6f) { Shot("07_LevelClear"); Next(); } break;
-                case 13: if (t > 1.5f) Finish(); break;
+                case 2: if (t > 4.5f) { Shot("02_MainMenu"); Next(); } break;
+                case 3: if (t > 1.2f) { UIManager.I.OpenLevelSelect(); Next(); } break;
+                case 4: if (t > 1.2f) { Shot("03_LevelSelect"); Next(); } break;
+                case 5: if (t > 1.2f) { UIManager.I.PlayFromMenu(); Next(); } break;
+                case 6: if (t > 1.5f) { Shot("04_HUD"); Next(); } break;
+                case 7: if (t > 1.2f) { UIManager.I.OpenPause(); Next(); } break;
+                case 8: if (t > 1.2f) { Shot("05_Pause"); Next(); } break;
+                case 9: if (t > 1.2f) { UIManager.I.ClosePause(); UIManager.I.OpenSettings(); Next(); } break;
+                case 10: if (t > 1.2f) { Shot("06_Settings"); Next(); } break;
+                case 11: if (t > 1.2f) { UIManager.I.CloseSettings(); UIManager.I.OpenSkins(); Next(); } break;
+                case 12: if (t > 1.2f) { Shot("07_Skins"); Next(); } break;
+                case 13: if (t > 1.2f) { Call("OnSkinTile", 9); Next(); } break;
+                case 14: if (t > 1.2f) { Shot("08_UnlockSkin"); Next(); } break;
+                case 15: if (t > 1.2f) { Call("CloseAllPopups"); Call("OpenRateUs", new Action(() => { })); Next(); } break;
+                case 16: if (t > 1.2f) { Shot("09_RateUs"); Next(); } break;
+                case 17: if (t > 1.2f) { Call("CloseAllPopups"); UIManager.I.ShowComplete(); Next(); } break;
+                case 18: if (t > 1.6f) { Shot("10_LevelClear"); Next(); } break;
+                case 19: if (t > 1.5f) Finish(); break;
             }
         }
         catch (Exception exception)

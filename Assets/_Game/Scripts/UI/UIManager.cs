@@ -6,9 +6,10 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 // Game UI in the style of Design/Mockups. Put on _Managers and assign it to LevelManager.ui; it builds its own
-// Canvas at runtime: splash, HUD (Settings, Skins, level banner, total-KO badge, hint, Level 1 "TAP TO HIT"),
-// Level Clear (stars, +KO, Next, Retry), and the Settings, Skins, Unlock Skin and Rate Us popups
-// (see UIManager.Panels.cs). Android Back / Esc closes the top popup or opens Settings.
+// Canvas at runtime: splash, Main Menu and Level Select (UIManager.Menu.cs), HUD (Settings = Pause, Skins,
+// level banner, KO ribbon "0/3", hint, "N HITS TO KO!" bubble, "TAP TO HIT" until the first punch of a level),
+// Level Clear (stars, +KO, Next, Retry), and the Pause, Settings, Skins, Unlock Skin and Rate Us popups
+// (UIManager.Panels.cs). Android Back / Esc closes the top popup, goes back from Level Select, or opens Pause.
 public partial class UIManager : MonoBehaviour
 {
     public static UIManager I;
@@ -20,8 +21,11 @@ public partial class UIManager : MonoBehaviour
     Canvas canvas;
     CanvasScaler scaler;
     RectTransform safe;
-    Text levelText, hintText, koBadgeText;
-    GameObject tapRibbon;
+    Text levelText, hintText, koBadgeText, hitsText;
+    GameObject tapRibbon, hitsBubble;
+    RectTransform[] tapRings;
+    int koTarget;
+    int levelLoads;   // the menu opens after the splash only if nothing (e.g. an editor test) loaded another level
 
     // Level Clear
     GameObject completePanel;
@@ -72,11 +76,23 @@ public partial class UIManager : MonoBehaviour
     {
         FitScaler();
         if (tapRibbon != null && tapRibbon.activeSelf)
+        {
             tapRibbon.transform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / 0.9f));
+            for (int i = 0; i < tapRings.Length; i++)
+            {
+                float p = Mathf.Repeat(Time.unscaledTime / 1.2f + i * 0.5f, 1f);
+                tapRings[i].localScale = Vector3.one * Mathf.Lerp(0.4f, 1.3f, p);
+                tapRings[i].GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.9f * (1f - p));
+            }
+        }
+        if (hitsBubble != null && hitsBubble.activeSelf)
+            hitsBubble.transform.localEulerAngles = new Vector3(0f, 0f, 6f + 3f * Mathf.Sin(Time.unscaledTime * 3f));
 
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !splashShowing)
         {
-            if (!CloseTopPopup() && !IsCompleteShown) OpenSettings();
+            if (CloseTopPopup()) { }
+            else if (levelSelect.activeSelf) BackToMenu();
+            else if (!IsMenuShown && !IsCompleteShown) OpenPause();
         }
     }
 
@@ -84,11 +100,17 @@ public partial class UIManager : MonoBehaviour
     public void ShowLevel(int number)
     {
         currentLevelNumber = number;
+        levelLoads++;
+        GameObject level = LevelManager.I != null ? LevelManager.I.CurrentLevel : null;
         levelText.text = "LEVEL " + number;
-        hintText.text = number == 1 ? "" : LevelHints.For(number, LevelManager.I != null ? LevelManager.I.CurrentLevel : null);
-        tapRibbon.SetActive(number == 1);
+        hintText.text = number == 1 ? "" : LevelHints.For(number, level);
+        CountTargets(level, out koTarget, out int maxHits);
+        hitsText.text = maxHits + " HITS\nTO KO!";
+        hitsBubble.SetActive(maxHits > 1);
+        tapRibbon.SetActive(true);
         hintText.gameObject.SetActive(true);
         completePanel.SetActive(false);
+        if (!splashShowing && IsMenuShown) HideMenus();
         RefreshKOBadge();
         RefreshInputLock();
     }
@@ -108,6 +130,7 @@ public partial class UIManager : MonoBehaviour
         completeKO.text = "+" + SaveService.KO + " KO";
         nextLabel.text = hasNext ? "NEXT LEVEL" : "PLAY AGAIN";
         tapRibbon.SetActive(false);
+        hitsBubble.SetActive(false);
         hintText.gameObject.SetActive(false);
         completePanel.SetActive(true);
         RefreshKOBadge();
@@ -147,9 +170,9 @@ public partial class UIManager : MonoBehaviour
         LevelManager.I.RetryLevel();
     }
 
-    // Kept for callers of the Phase 4 API (pause == Settings).
-    public void Pause() => OpenSettings();
-    public void Resume() => CloseSettings();
+    // Kept for callers of the Phase 4 API.
+    public void Pause() => OpenPause();
+    public void Resume() => ClosePause();
 
     public void OpenPanel(GameObject panel)
     {
@@ -193,11 +216,31 @@ public partial class UIManager : MonoBehaviour
         return false;
     }
 
-    void RefreshKOBadge() => koBadgeText.text = SaveService.TotalKO.ToString();
+    void RefreshKOBadge() => koBadgeText.text = SaveService.KO + "/" + Mathf.Max(koTarget, SaveService.KO);
+
+    // Bosses to knock out in this level (placed ones plus wave spawns) and the most punches any of them needs.
+    static void CountTargets(GameObject level, out int targets, out int maxHits)
+    {
+        targets = 0;
+        maxHits = 1;
+        if (level == null) return;
+        foreach (RagdollEnemy enemy in level.GetComponentsInChildren<RagdollEnemy>(true))
+        {
+            targets++;
+            maxHits = Mathf.Max(maxHits, enemy.hitsToKO);
+        }
+        foreach (WaveSpawner spawner in level.GetComponentsInChildren<WaveSpawner>(true))
+        {
+            if (spawner.waves == null) continue;
+            targets += spawner.waves.Length;
+            foreach (RagdollEnemy wave in spawner.waves)
+                if (wave != null) maxHits = Mathf.Max(maxHits, wave.hitsToKO);
+        }
+    }
 
     void RefreshInputLock()
     {
-        PunchController.InputLocked = splashShowing || pausedBySettings || IsCompleteShown || AnyPopupOpen;
+        PunchController.InputLocked = splashShowing || pausedBySettings || IsCompleteShown || AnyPopupOpen || IsMenuShown;
     }
 
     IEnumerator UnlockInputAfter(float seconds)
@@ -241,26 +284,72 @@ public partial class UIManager : MonoBehaviour
         BuildHud();
         BuildComplete();
         BuildPopups();
+        BuildMenus();
     }
 
     void BuildHud()
     {
         Vector2 topLeft = new Vector2(0f, 1f), top = new Vector2(0.5f, 1f), topRight = new Vector2(1f, 1f);
-        UIKit.PictureButton(safe, "SettingsButton", UIKit.Sprite("btn_settings"), new Vector2(112f, -104f), new Vector2(172f, 166f), OpenSettings, topLeft);
+        UIKit.PictureButton(safe, "SettingsButton", UIKit.Sprite("btn_settings"), new Vector2(112f, -104f), new Vector2(172f, 166f), OpenPause, topLeft);
         UIKit.PictureButton(safe, "SkinsButton", UIKit.Sprite("btn_skins"), new Vector2(112f, -290f), new Vector2(172f, 166f), OpenSkins, topLeft);
 
         levelText = UIKit.Banner(safe, "LevelBanner", "LEVEL 1", new Vector2(0f, -80f), new Vector2(440f, 108f), UIKit.Blue, 74, top);
+        Sparks(safe, new Vector2(-300f, -80f), false, top);
+        Sparks(safe, new Vector2(300f, -80f), true, top);
         hintText = UIKit.Label(safe, "Hint", "", 40, Color.white, new Vector2(0f, -186f), new Vector2(1300f, 60f), TextAnchor.MiddleCenter, top, 3f);
 
-        // Total-KO badge (top right): white rim, navy tile, knocked-out boss face, count.
-        Image rim = UIKit.Round(safe, "KOBadge", new Vector2(-112f, -126f), new Vector2(184f, 214f), Color.white, 40f, topRight);
-        UIKit.Round(rim.transform, "Tile", Vector2.zero, new Vector2(168f, 198f), new Color(0.13f, 0.15f, 0.24f), 34f);
-        UIKit.Picture(rim.transform, "Face", UIKit.Sprite("ko_face"), new Vector2(0f, 38f), new Vector2(124f, 108f));
-        koBadgeText = UIKit.Label(rim.transform, "Count", "0", 74, Color.white, new Vector2(0f, -56f), new Vector2(170f, 90f), TextAnchor.MiddleCenter, null, 4f);
+        // KO badge (top right): white rim, navy tile, knocked-out boss face, red "KO" ribbon, "0/3" for this level.
+        Image rim = UIKit.Round(safe, "KOBadge", new Vector2(-112f, -132f), new Vector2(190f, 236f), Color.white, 40f, topRight);
+        UIKit.Round(rim.transform, "Tile", Vector2.zero, new Vector2(174f, 220f), new Color(0.13f, 0.15f, 0.24f), 34f);
+        UIKit.Picture(rim.transform, "Face", UIKit.Sprite("ko_face"), new Vector2(0f, 56f), new Vector2(116f, 100f));
+        Color red = new Color(0.9f, 0.13f, 0.15f);
+        UIKit.Round(rim.transform, "RibbonTailL", new Vector2(-78f, -6f), new Vector2(50f, 40f), red * 0.7f + new Color(0f, 0f, 0f, 0.3f), 6f);
+        UIKit.Round(rim.transform, "RibbonTailR", new Vector2(78f, -6f), new Vector2(50f, 40f), red * 0.7f + new Color(0f, 0f, 0f, 0.3f), 6f);
+        Image ribbon = UIKit.Round(rim.transform, "Ribbon", new Vector2(0f, 2f), new Vector2(160f, 48f), red, 8f);
+        UIKit.Label(ribbon.transform, "KO", "KO", 40, Color.white, new Vector2(0f, 1f), new Vector2(160f, 48f), TextAnchor.MiddleCenter, null, 3f, new Color(0.45f, 0.02f, 0.05f));
+        koBadgeText = UIKit.Label(rim.transform, "Count", "0/1", 70, Color.white, new Vector2(0f, -66f), new Vector2(170f, 90f), TextAnchor.MiddleCenter, null, 4f);
 
-        // Level 1 tutorial ribbon (bottom, left of the glove).
+        // "2 HITS TO KO!" speech bubble for levels with tough bosses.
+        Image bubbleRim = UIKit.Round(safe, "HitsBubble", new Vector2(-470f, -330f), new Vector2(290f, 150f), Color.white, 70f, top);
+        UIKit.Round(bubbleRim.transform, "Face", Vector2.zero, new Vector2(270f, 130f), red, 62f);
+        RectTransform pointer = (RectTransform)UIKit.Round(bubbleRim.transform, "Tail", new Vector2(110f, -62f), new Vector2(46f, 46f), red, 6f).transform;
+        pointer.localEulerAngles = new Vector3(0f, 0f, 45f);
+        pointer.SetAsFirstSibling();
+        hitsText = UIKit.Label(bubbleRim.transform, "Text", "2 HITS\nTO KO!", 48, UIKit.Yellow, new Vector2(0f, 2f), new Vector2(270f, 130f), TextAnchor.MiddleCenter, null, 4f);
+        hitsText.lineSpacing = 0.8f;
+        hitsBubble = bubbleRim.gameObject;
+        hitsBubble.SetActive(false);
+
+        // "TAP TO HIT" ribbon (bottom, left of the glove) with pulsing tap rings; hidden after the first punch.
         Text tap = UIKit.Banner(safe, "TapToHit", "TAP TO HIT", new Vector2(-160f, 190f), new Vector2(620f, 124f), UIKit.Yellow, 84, new Vector2(0.5f, 0f));
         tapRibbon = tap.transform.parent.gameObject;
+        Sparks(tapRibbon.transform, new Vector2(-400f, 0f), false, null);
+        Sparks(tapRibbon.transform, new Vector2(400f, 0f), true, null);
+        tapRings = new RectTransform[2];
+        for (int i = 0; i < tapRings.Length; i++)
+        {
+            Image ring = UIKit.Picture(tapRibbon.transform, "TapRing" + i, UIKit.Sprite("circle"), new Vector2(0f, -72f), new Vector2(110f, 110f));
+            ring.color = new Color(1f, 1f, 1f, 0.6f);
+            tapRings[i] = ring.rectTransform;
+        }
+    }
+
+    // Three short yellow strokes fanning out from a banner side, like the mockup "!" bursts.
+    static void Sparks(Transform parent, Vector2 position, bool right, Vector2? anchor)
+    {
+        RectTransform root = UIKit.Rect("Sparks", parent, anchor ?? new Vector2(0.5f, 0.5f), position, new Vector2(120f, 120f));
+        float side = right ? 1f : -1f;
+        float[] angles = { 35f, 0f, -35f };
+        for (int i = 0; i < angles.Length; i++)
+        {
+            float a = angles[i] * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(Mathf.Cos(a) * side, Mathf.Sin(a));
+            Image stroke = UIKit.Round(root, "Stroke" + i, dir * (i == 1 ? 52f : 46f), new Vector2(i == 1 ? 50f : 40f, 16f), UIKit.Yellow, 8f);
+            stroke.rectTransform.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            Shadow edge = stroke.gameObject.AddComponent<Outline>();
+            edge.effectColor = new Color(0.55f, 0.35f, 0f, 0.8f);
+            edge.effectDistance = new Vector2(2f, -2f);
+        }
     }
 
     void BuildComplete()

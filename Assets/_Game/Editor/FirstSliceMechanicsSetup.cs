@@ -8,7 +8,7 @@ using UnityEngine;
 public static class FirstSliceMechanicsSetup
 {
     const string LevelFolder = "Assets/_Game/Prefabs/Levels";
-    const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_Superhero_Male_FullBody.prefab";
+    const string EnemyPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_OfficeBoss.prefab";
     const string PropsFolder = "Assets/_Game/Prefabs/Props";
     const string ShardsPath = PropsFolder + "/BreakableShellShards.prefab";
     const string RequiredUnityVersion = "6000.3.28f1";

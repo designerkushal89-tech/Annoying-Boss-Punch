@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 public static class PrototypeLevelLoopSetup
 {
     const string ScenePath = "Assets/_Game/Scenes/Prototype.unity";
-    const string CharacterPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_Superhero_Male_FullBody.prefab";
+    const string CharacterPath = "Assets/_Game/Prefabs/Characters/RagdollEnemy_OfficeBoss.prefab";
     const string LevelFolder = "Assets/_Game/Prefabs/Levels";
     const string LevelListPath = "Assets/_Game/Levels/PrototypeLevelList.asset";
 

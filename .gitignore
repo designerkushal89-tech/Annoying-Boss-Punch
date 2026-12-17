@@ -46,3 +46,6 @@ ignore.conf
 # Large archives (>100MB GitHub limit)
 *.zip
 *.zip.meta
+
+# Raw downloaded art packs (732 MB). Files the game uses are copied into Assets/_Game/Art with their licences.
+/3D models/

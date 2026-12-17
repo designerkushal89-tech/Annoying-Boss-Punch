@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Popups and the splash screen for UIManager. Popups stack; while any is open the game is paused
-// (Time.timeScale 0) and punches are blocked. Layouts follow Design/Mockups 01-04 and 07.
+// (Time.timeScale 0) and punches are blocked. Layouts follow Design/Mockups 01-04 and 07; Pause is in UIManager.Menu.cs.
 public partial class UIManager
 {
     readonly List<GameObject> popupStack = new List<GameObject>();
@@ -52,7 +52,7 @@ public partial class UIManager
     {
         if (!popupStack.Remove(popup)) return;
         popup.SetActive(false);
-        if (popup == settingsPopup) pausedBySettings = false;
+        if (popup == settingsPopup || popup == pausePopup) pausedBySettings = popupStack.Contains(settingsPopup) || popupStack.Contains(pausePopup);
         if (popupStack.Count == 0) Time.timeScale = 1f;
         StartCoroutine(UnlockInputAfter(0.15f));
     }
@@ -71,8 +71,8 @@ public partial class UIManager
         for (int i = popupStack.Count - 1; i >= 0; i--)
         {
             popupStack[i].SetActive(false);
-            if (popupStack[i] == settingsPopup) pausedBySettings = false;
         }
+        pausedBySettings = false;
         popupStack.Clear();
         Time.timeScale = 1f;
     }
@@ -210,6 +210,7 @@ public partial class UIManager
         }
         Destroy(root.gameObject);
         splashShowing = false;
+        if (levelLoads <= 1) ShowMainMenu();
         RefreshInputLock();
     }
 
@@ -262,8 +263,10 @@ public partial class UIManager
         memeToggle = SettingRow(card, -50f, "icon_meme", "MEME SOUNDS", () => Toggle("meme", memeToggle));
         vibrationToggle = SettingRow(card, -175f, null, "VIBRATION", () => Toggle("vibration", vibrationToggle));
 
-        UIKit.Button(card, "RestartButton", "RESTART LEVEL", new Vector2(-170f, -330f), new Vector2(420f, 92f), UIKit.Blue, OnRetry, 44);
-        UIKit.Label(card, "Version", "v" + Application.version, 44, new Color(0.35f, 0.45f, 0.62f), new Vector2(250f, -330f), new Vector2(300f, 80f), TextAnchor.MiddleCenter, null, 0f);
+        Color line = new Color(0.6f, 0.72f, 0.9f);
+        UIKit.Round(card, "LineL", new Vector2(-250f, -320f), new Vector2(260f, 6f), line, 3f);
+        UIKit.Round(card, "LineR", new Vector2(250f, -320f), new Vector2(260f, 6f), line, 3f);
+        UIKit.Label(card, "Version", "v" + Application.version, 48, new Color(0.35f, 0.45f, 0.62f), new Vector2(0f, -318f), new Vector2(220f, 80f), TextAnchor.MiddleCenter, null, 0f);
     }
 
     Action<bool> SettingRow(RectTransform card, float y, string icon, string label, UnityEngine.Events.UnityAction onClick)
