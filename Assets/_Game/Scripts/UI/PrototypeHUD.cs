@@ -112,6 +112,7 @@ public class PrototypeHUD : MonoBehaviour
             case 3: return "PUNCH THE BUTTON TO OPEN THE DOOR";
             case 4: return "HIT THE BOUNCING BOSSES";
             case 5: return "THE ARMORED BOSS TAKES TWO HITS";
+            case 6: return "PUNCH THE BOSSES WHEN THEY POP UP";
             default: return "TAP A BOSS TO PUNCH";
         }
     }

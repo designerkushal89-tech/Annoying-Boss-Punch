@@ -13,6 +13,7 @@ Completed:
 - Level loop scripts now include per-level KO state, Retry/Next handlers, and a touch-aware locked-input route
 - Saved progress and the level loop were verified in Unity Device Simulator: Level 1 completed, Next loaded Level 2, and Play Mode restart resumed at the saved Level 2
 - `Assets/_Game/Editor/FirstSliceMechanicsSetup.cs` prepares distinct mechanics for Levels 2-5: breakable shells and KO-triggered reinforcements, a punchable button and door, moving targets, and a two-hit armored boss. Setup applied in Unity 6000.3.28f1 on 2026-12-17 (the first run on 2026-12-15 crashed at Level 3 on a null ButtonTrigger.onPressed event; fixed). Backups: ProjectBackups/FirstSlice_20261217_214939. `FirstSliceMechanicsSetup.RunBatch` allows a batch-mode rerun
+- Level 6 (pop-up pipes) built by `Assets/_Game/Editor/Level06PopUpPipesSetup.cs` on 2026-12-17: four pipes with PopUpTarget bosses on different rhythms; added as entry 6 of PrototypeLevelList; backups in ProjectBackups/Level06_20261217_215820
 - `PrototypeHUD` now shows a short gameplay hint per level so players know to break shells, use the door button, hit moving bosses, or hit the armored boss twice
 - `RagdollEnemy` now checks for an Animator `Stagger` trigger before calling it, avoiding missing-parameter warnings on models without that trigger
 - Android APK rebuilt from the ragdoll scene at Builds/AnnoyingBossPunch.apk (50,575,531 bytes; 2026-12-15 02:10 local)
@@ -20,7 +21,7 @@ Completed:
 
 In progress / next:
 - Install and play the updated ragdoll APK on the Nothing phone; the phone was not connected to Unity Build And Run during the latest build
-- Playtest the applied Level 2-5 mechanics in Device Simulator
+- Playtest the applied Level 2-5 mechanics and the new Level 6 in Device Simulator
 - Confirm Retry and Next taps in Device Simulator; saved-level resume and Level 1 Next already passed
 - Build and playtest the first distinct level slice (levels 1-5)
 - Replace the temporary IMGUI HUD with production UI, safe areas, pause/settings, retry/next screens, sound, and hit feedback
