@@ -1,0 +1,10 @@
+btn_settings|06_HUD.png|44|34|184|178|round:28
+btn_skins|06_HUD.png|44|246|184|178|round:28
+ko_face|06_HUD.png|1468|38|142|124|circle
+close_x|03_Settings.png|1238|78|104|104|circle
+check|02_Skins.png|734|246|47|47|circle
+icon_sound|03_Settings.png|448|312|140|104|none
+icon_music|03_Settings.png|452|450|106|100|none
+icon_meme|03_Settings.png|446|585|140|122|none
+logo|01_Splash.png|300|0|1075|830|none
+rate_boss|04_RateUs.png|285|255|460|445|round:40

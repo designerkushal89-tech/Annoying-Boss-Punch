@@ -14,6 +14,7 @@ using UnityEngine;
 //  3. checks that the level reaches completion within 40 s, and records errors logged meanwhile.
 // The report goes to the Console and Logs/LevelSmokeTest.txt. Saved progress is restored afterwards.
 // This tests game logic, not looks: hits are delivered directly, not by aimed taps.
+// For screenshots of every UI screen, use UIScreenshotTour instead.
 [InitializeOnLoad]
 public static class LevelSmokeTest
 {

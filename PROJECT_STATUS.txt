@@ -19,6 +19,7 @@ Completed:
 - Levels 16-50 built by `Assets/_Game/Editor/Levels16To50Setup.cs` (blocks in `LevelKit.cs`) on 2026-12-17; PrototypeLevelList now has all 50 levels; backups in ProjectBackups/Levels16To50_20261217_224723. New levels carry their hint in a `LevelHint` component; `CameraRail` waits for bosses ahead; `HideSceneObjectsWhileActive` hides the backdrop on the runner level
 - `Assets/_Game/Editor/LevelSmokeTest.cs` plays all levels automatically in Play mode; on 2026-12-17 all 50 completed with no errors, no fallen bosses and every boss on screen (logic only; looks and aiming still need a hand playtest)
 - Phase 4 production UI and feedback (2026-12-17): runtime-built Canvas UI in `UIManager` (HUD, Level Complete, Pause with Sound/Vibration), `AudioManager` with `ProceduralSfx` placeholder sounds, `HitFeedback` (shake, sparks, hit-stop, vibration); wired by `ProductionUISetup.cs`; IMGUI `PrototypeHUD` disabled. Fixed a stale Level Complete screen on reload and held items leaking across levels
+- UI redesigned from Design/Mockups (2026-12-18): splash, HUD with Settings/Skins buttons and total-KO badge, Level Clear with stars and confetti, Settings (sound, music, meme sounds, vibration, restart), Skins (10 gloves unlocked by level), Unlock Skin and Rate Us popups; art in Assets/_Game/Resources/UI, made by Design/AssetScripts; screenshots via `UIScreenshotTour.cs`. Ads for skin unlocks are not integrated
 - `PrototypeHUD` now shows a short gameplay hint per level so players know to break shells, use the door button, hit moving bosses, or hit the armored boss twice
 - `RagdollEnemy` now checks for an Animator `Stagger` trigger before calling it, avoiding missing-parameter warnings on models without that trigger
 - Android APK rebuilt 2026-12-17 23:52 with 50 levels and the Phase 4 UI at Builds/AnnoyingBossPunch.apk (48,637,550 bytes; 0 errors) via `Assets/_Game/Editor/AndroidApkBuild.cs`; the 2026-12-15 APK is kept as Builds/AnnoyingBossPunch_20261215_0210.apk
@@ -31,6 +32,8 @@ In progress / next:
 - Build and playtest the first distinct level slice (levels 1-5)
 - Hand-check the new UI, sounds and hit feel on the phone; replace placeholder procedural sounds with real clips if wanted
 - Bosses stand in a T-pose (no Animator controller yet); an idle animation would improve the look
+- The 3D bosses and arena do not match the mockups' cartoon office style yet
+- Rebuild the APK so the phone gets the redesigned UI
 - Tune the 50-level difficulty curve after playtesting
 - Complete Android release and performance checks
 

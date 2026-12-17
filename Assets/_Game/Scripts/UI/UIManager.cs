@@ -1,32 +1,41 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
-// Production HUD. Put on _Managers and assign it to LevelManager.ui; it builds its own Canvas at runtime:
-// safe-area HUD (level, KO count, pause button, hint, tap prompt), a Level Complete screen (Retry / Next)
-// and a Pause screen (Resume, Retry, Sound, Vibration). Android Back / Esc toggles pause.
-public class UIManager : MonoBehaviour
+// Game UI in the style of Design/Mockups. Put on _Managers and assign it to LevelManager.ui; it builds its own
+// Canvas at runtime: splash, HUD (Settings, Skins, level banner, total-KO badge, hint, Level 1 "TAP TO HIT"),
+// Level Clear (stars, +KO, Next, Retry), and the Settings, Skins, Unlock Skin and Rate Us popups
+// (see UIManager.Panels.cs). Android Back / Esc closes the top popup or opens Settings.
+public partial class UIManager : MonoBehaviour
 {
     public static UIManager I;
 
-    [Header("Look")]
-    public Color panelColor = new Color(0.1f, 0.14f, 0.22f, 0.96f);
-    public Color primaryColor = new Color(0.18f, 0.72f, 0.3f);
-    public Color secondaryColor = new Color(0.25f, 0.38f, 0.6f);
-    public Color accentColor = new Color(1f, 0.82f, 0.15f);
-    public Vector2 referenceResolution = new Vector2(1920f, 1080f);
+    [Tooltip("Levels after which the Rate Us popup is offered, until the player rates.")]
+    public int[] rateAfterLevels = { 5, 15, 30 };
+    public float splashSeconds = 1.6f;
 
-    Font font;
-    Text levelText, koText, hintText, tapText, completeTitle, completeStats, nextLabel, soundLabel, vibrationLabel;
-    GameObject completePanel, pausePanel;
-    RectTransform completeCard, pauseCard, pauseButton;
-    bool paused;
+    Canvas canvas;
+    CanvasScaler scaler;
+    RectTransform safe;
+    Text levelText, hintText, koBadgeText;
+    GameObject tapRibbon;
 
-    public bool IsPaused => paused;
+    // Level Clear
+    GameObject completePanel;
+    RectTransform completeContent;
+    Image[] starFills;
+    Text completeKO, nextLabel;
+
+    // Punch accuracy for the star rating.
+    int punchesThrown, punchesLanded;
+    int currentLevelNumber = 1;
+    bool splashShowing;
+    bool pausedBySettings;
+
+    public bool IsPaused => pausedBySettings;
     public bool IsCompleteShown => completePanel != null && completePanel.activeSelf;
 
     void Awake()
@@ -38,69 +47,89 @@ public class UIManager : MonoBehaviour
             return;
         }
         I = this;
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         EnsureEventSystem();
         Build();
-        GameEvents.PunchThrown += HideTapPrompt;
+        if (GetComponent<GloveSkinApplier>() == null) gameObject.AddComponent<GloveSkinApplier>();
+        GameEvents.PunchThrown += OnPunchThrown;
+        GameEvents.PunchLanded += OnPunchLanded;
+        GameEvents.LevelStarted += OnLevelStarted;
+        StartCoroutine(Splash());
     }
 
     void OnDestroy()
     {
-        GameEvents.PunchThrown -= HideTapPrompt;
+        GameEvents.PunchThrown -= OnPunchThrown;
+        GameEvents.PunchLanded -= OnPunchLanded;
+        GameEvents.LevelStarted -= OnLevelStarted;
         if (I == this)
         {
             I = null;
-            if (paused) Time.timeScale = 1f;
+            Time.timeScale = 1f;
         }
     }
 
     void Update()
     {
-        if (tapText != null && tapText.gameObject.activeSelf)
-            tapText.transform.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / 0.9f));
+        FitScaler();
+        if (tapRibbon != null && tapRibbon.activeSelf)
+            tapRibbon.transform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / 0.9f));
 
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IsCompleteShown)
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !splashShowing)
         {
-            if (paused) Resume();
-            else Pause();
+            if (!CloseTopPopup() && !IsCompleteShown) OpenSettings();
         }
     }
 
     // ---------- API used by LevelManager ----------
     public void ShowLevel(int number)
     {
+        currentLevelNumber = number;
         levelText.text = "LEVEL " + number;
-        hintText.text = LevelHints.For(number, LevelManager.I != null ? LevelManager.I.CurrentLevel : null);
-        tapText.gameObject.SetActive(number == 1);   // tutorial prompt on the first level only
+        hintText.text = number == 1 ? "" : LevelHints.For(number, LevelManager.I != null ? LevelManager.I.CurrentLevel : null);
+        tapRibbon.SetActive(number == 1);
+        hintText.gameObject.SetActive(true);
         completePanel.SetActive(false);
-        pauseButton.gameObject.SetActive(true);
-        if (!paused) PunchController.InputLocked = false;
+        RefreshKOBadge();
+        RefreshInputLock();
     }
 
     public void SetKO(int value, bool animate)
     {
-        koText.text = "KO " + value;
-        if (animate) StartCoroutine(Pop(koText.transform, 0.35f, 0.22f));
+        RefreshKOBadge();
+        if (animate) StartCoroutine(Pop(koBadgeText.transform.parent, 0.18f, 0.22f));
     }
 
     public void ShowComplete()
     {
-        if (paused) Resume();
-        PunchController.InputLocked = true;
-        int level = LevelManager.I != null ? LevelManager.I.CurrentLevelNumber : 1;
+        CloseAllPopups();
+        int stars = StarsForMisses(punchesThrown - punchesLanded);
+        SaveService.RecordStars(currentLevelNumber, stars);
         bool hasNext = LevelManager.I != null && LevelManager.I.HasNextLevel;
-        completeTitle.text = hasNext ? "LEVEL COMPLETE!" : "ALL 50 BOSSES BEATEN!";
-        completeStats.text = "KO " + SaveService.KO + "      BEST " + SaveService.GetBestKOs(level);
-        nextLabel.text = hasNext ? "NEXT" : "PLAY AGAIN";
+        completeKO.text = "+" + SaveService.KO + " KO";
+        nextLabel.text = hasNext ? "NEXT LEVEL" : "PLAY AGAIN";
+        tapRibbon.SetActive(false);
+        hintText.gameObject.SetActive(false);
         completePanel.SetActive(true);
-        pauseButton.gameObject.SetActive(false);
-        tapText.gameObject.SetActive(false);
-        StartCoroutine(PopIn(completeCard, 0.35f));
+        RefreshKOBadge();
+        RefreshInputLock();
+        StartCoroutine(PopIn(completeContent, 0.35f));
+        StartCoroutine(RevealStars(stars));
+        StartCoroutine(Confetti());
     }
 
     public void OnNextLevel()
     {
         if (LevelManager.I == null) return;
+        if (ShouldAskForRating(currentLevelNumber))
+        {
+            OpenRateUs(GoToNextLevel);
+            return;
+        }
+        GoToNextLevel();
+    }
+
+    void GoToNextLevel()
+    {
         completePanel.SetActive(false);
         if (LevelManager.I.HasNextLevel) LevelManager.I.NextLevel();
         else
@@ -113,68 +142,76 @@ public class UIManager : MonoBehaviour
     public void OnRetry()
     {
         if (LevelManager.I == null) return;
-        if (paused) Resume();
+        CloseAllPopups();
         completePanel.SetActive(false);
         LevelManager.I.RetryLevel();
     }
 
-    public void Pause()
-    {
-        if (paused || IsCompleteShown) return;
-        paused = true;
-        Time.timeScale = 0f;
-        PunchController.InputLocked = true;
-        RefreshToggleLabels();
-        pausePanel.SetActive(true);
-        StartCoroutine(PopIn(pauseCard, 0.2f));
-    }
+    // Kept for callers of the Phase 4 API (pause == Settings).
+    public void Pause() => OpenSettings();
+    public void Resume() => CloseSettings();
 
-    public void Resume()
-    {
-        if (!paused) return;
-        paused = false;
-        pausePanel.SetActive(false);
-        Time.timeScale = 1f;
-        StartCoroutine(UnlockInputAfter(0.15f));
-    }
-
-    // Kept from the original UIManager API.
     public void OpenPanel(GameObject panel)
     {
         panel.SetActive(true);
         Time.timeScale = 0f;
         PunchController.InputLocked = true;
-        StartCoroutine(PopIn(panel.transform, 0.2f));
     }
 
     public void ClosePanel(GameObject panel)
     {
         panel.SetActive(false);
         Time.timeScale = 1f;
-        PunchController.InputLocked = false;
+        RefreshInputLock();
     }
 
-    void HideTapPrompt()
+    // ---------- stats and state ----------
+    void OnLevelStarted(int levelNumber, int targetCount)
     {
-        if (tapText != null) tapText.gameObject.SetActive(false);
+        punchesThrown = 0;
+        punchesLanded = 0;
     }
 
-    void ToggleSetting(string key)
+    void OnPunchThrown()
     {
-        SaveService.SetToggle(key, !SaveService.GetToggle(key));
-        RefreshToggleLabels();
+        punchesThrown++;
+        if (tapRibbon != null) tapRibbon.SetActive(false);
     }
 
-    void RefreshToggleLabels()
+    void OnPunchLanded(Vector3 point, bool hitEnemy)
     {
-        soundLabel.text = "SOUND: " + (SaveService.GetToggle("sound") ? "ON" : "OFF");
-        vibrationLabel.text = "VIBRATION: " + (SaveService.GetToggle("vibration") ? "ON" : "OFF");
+        if (hitEnemy) punchesLanded++;
+    }
+
+    static int StarsForMisses(int misses) => misses <= 1 ? 3 : misses <= 4 ? 2 : 1;
+
+    bool ShouldAskForRating(int finishedLevel)
+    {
+        if (SaveService.HasRated) return false;
+        foreach (int level in rateAfterLevels)
+            if (level == finishedLevel && PlayerPrefs.GetInt("rate_asked_" + level, 0) == 0) return true;
+        return false;
+    }
+
+    void RefreshKOBadge() => koBadgeText.text = SaveService.TotalKO.ToString();
+
+    void RefreshInputLock()
+    {
+        PunchController.InputLocked = splashShowing || pausedBySettings || IsCompleteShown || AnyPopupOpen;
     }
 
     IEnumerator UnlockInputAfter(float seconds)
     {
         yield return new WaitForSecondsRealtime(seconds);
-        if (!paused && !IsCompleteShown) PunchController.InputLocked = false;
+        RefreshInputLock();
+    }
+
+    // Layouts are made for a 1920 x 1080 canvas. Phones wider than 16:9 (e.g. 20:9) match height so popups keep
+    // their full 1080 units of height; narrower screens (tablets) match width so nothing runs off the sides.
+    void FitScaler()
+    {
+        if (scaler == null) return;
+        scaler.matchWidthOrHeight = Screen.width >= Screen.height * (16f / 9f) ? 1f : 0f;
     }
 
     // ---------- building ----------
@@ -191,105 +228,119 @@ public class UIManager : MonoBehaviour
     {
         GameObject canvasObject = new GameObject("GameCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasObject.transform.SetParent(transform, false);
-        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 10;
-        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = referenceResolution;
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        FitScaler();
 
-        RectTransform safe = Rect("SafeArea", canvasObject.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        safe = UIKit.Stretch("SafeArea", canvasObject.transform);
         safe.gameObject.AddComponent<SafeArea>();
+        BuildHud();
+        BuildComplete();
+        BuildPopups();
+    }
 
-        // HUD
-        levelText = Label(safe, "LevelText", "LEVEL 1", 64, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -28f), new Vector2(600f, 90f), Color.white);
-        koText = Label(safe, "KOText", "KO 0", 64, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(400f, 90f), accentColor);
-        pauseButton = MakeButton(safe, "PauseButton", "II", 52, new Vector2(1f, 1f), new Vector2(-30f, -24f), new Vector2(110f, 110f), secondaryColor, Pause).GetComponent<RectTransform>();
-        hintText = Label(safe, "HintText", "", 44, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(1700f, 80f), Color.white);
-        tapText = Label(safe, "TapPrompt", "TAP A BOSS TO PUNCH!", 60, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(1200f, 100f), accentColor);
+    void BuildHud()
+    {
+        Vector2 topLeft = new Vector2(0f, 1f), top = new Vector2(0.5f, 1f), topRight = new Vector2(1f, 1f);
+        UIKit.PictureButton(safe, "SettingsButton", UIKit.Sprite("btn_settings"), new Vector2(112f, -104f), new Vector2(172f, 166f), OpenSettings, topLeft);
+        UIKit.PictureButton(safe, "SkinsButton", UIKit.Sprite("btn_skins"), new Vector2(112f, -290f), new Vector2(172f, 166f), OpenSkins, topLeft);
 
-        // Level Complete
-        completePanel = Dim(canvasObject.transform, "CompletePanel");
-        completeCard = Card(completePanel.transform, "Card", new Vector2(980f, 640f));
-        completeTitle = Label(completeCard, "Title", "LEVEL COMPLETE!", 84, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(940f, 120f), accentColor);
-        completeStats = Label(completeCard, "Stats", "KO 0", 52, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(900f, 80f), Color.white);
-        MakeButton(completeCard, "RetryButton", "RETRY", 54, new Vector2(0.5f, 0.5f), new Vector2(-220f, -150f), new Vector2(360f, 130f), secondaryColor, OnRetry);
-        nextLabel = MakeButton(completeCard, "NextButton", "NEXT", 54, new Vector2(0.5f, 0.5f), new Vector2(220f, -150f), new Vector2(360f, 130f), primaryColor, OnNextLevel).GetComponentInChildren<Text>();
+        levelText = UIKit.Banner(safe, "LevelBanner", "LEVEL 1", new Vector2(0f, -80f), new Vector2(440f, 108f), UIKit.Blue, 74, top);
+        hintText = UIKit.Label(safe, "Hint", "", 40, Color.white, new Vector2(0f, -186f), new Vector2(1300f, 60f), TextAnchor.MiddleCenter, top, 3f);
+
+        // Total-KO badge (top right): white rim, navy tile, knocked-out boss face, count.
+        Image rim = UIKit.Round(safe, "KOBadge", new Vector2(-112f, -126f), new Vector2(184f, 214f), Color.white, 40f, topRight);
+        UIKit.Round(rim.transform, "Tile", Vector2.zero, new Vector2(168f, 198f), new Color(0.13f, 0.15f, 0.24f), 34f);
+        UIKit.Picture(rim.transform, "Face", UIKit.Sprite("ko_face"), new Vector2(0f, 38f), new Vector2(124f, 108f));
+        koBadgeText = UIKit.Label(rim.transform, "Count", "0", 74, Color.white, new Vector2(0f, -56f), new Vector2(170f, 90f), TextAnchor.MiddleCenter, null, 4f);
+
+        // Level 1 tutorial ribbon (bottom, left of the glove).
+        Text tap = UIKit.Banner(safe, "TapToHit", "TAP TO HIT", new Vector2(-160f, 190f), new Vector2(620f, 124f), UIKit.Yellow, 84, new Vector2(0.5f, 0f));
+        tapRibbon = tap.transform.parent.gameObject;
+    }
+
+    void BuildComplete()
+    {
+        RectTransform root = UIKit.Stretch("LevelClear", canvas.transform);
+        Image dim = root.gameObject.AddComponent<Image>();
+        dim.color = new Color(0.02f, 0.05f, 0.2f, 0.45f);
+        completePanel = root.gameObject;
+        completeContent = UIKit.Rect("Content", root, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200f, 1000f));
+
+        // Burst behind the title.
+        Image burstRim = UIKit.Round(completeContent, "Burst", new Vector2(0f, 110f), new Vector2(840f, 300f), Color.white, 110f);
+        UIKit.Round(burstRim.transform, "Face", Vector2.zero, new Vector2(820f, 280f), UIKit.Blue, 102f);
+
+        float[] starX = { -175f, 0f, 175f };
+        float[] starY = { 270f, 300f, 270f };
+        starFills = new Image[3];
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 size = i == 1 ? new Vector2(170f, 170f) : new Vector2(140f, 140f);
+            UIKit.Picture(completeContent, "StarSlot" + i, UIKit.Sprite("star_empty"), new Vector2(starX[i], starY[i]), size);
+            starFills[i] = UIKit.Picture(completeContent, "Star" + i, UIKit.Sprite("star"), new Vector2(starX[i], starY[i]), size);
+        }
+
+        UIKit.Label(completeContent, "Level", "LEVEL", 100, Color.white, new Vector2(0f, 170f), new Vector2(900f, 120f), TextAnchor.MiddleCenter, null, 6f);
+        UIKit.Label(completeContent, "Clear", "CLEAR!", 156, UIKit.Yellow, new Vector2(0f, 52f), new Vector2(1000f, 180f), TextAnchor.MiddleCenter, null, 8f);
+
+        Image koRim = UIKit.Round(completeContent, "KOPill", new Vector2(0f, -125f), new Vector2(420f, 112f), Color.white, 56f);
+        UIKit.Round(koRim.transform, "Face", Vector2.zero, new Vector2(404f, 96f), new Color(0.13f, 0.15f, 0.24f), 48f);
+        UIKit.Picture(koRim.transform, "BossFace", UIKit.Sprite("ko_face"), new Vector2(-130f, 0f), new Vector2(96f, 84f));
+        completeKO = UIKit.Label(koRim.transform, "Count", "+0 KO", 64, Color.white, new Vector2(40f, 2f), new Vector2(280f, 90f));
+
+        Button next = UIKit.Button(completeContent, "NextButton", "NEXT LEVEL", new Vector2(0f, -275f), new Vector2(680f, 140f), UIKit.Cyan, OnNextLevel, 80);
+        nextLabel = next.transform.Find("Label").GetComponent<Text>();
+        UIKit.Button(completeContent, "RetryButton", "RETRY", new Vector2(0f, -420f), new Vector2(290f, 86f), UIKit.Blue, OnRetry, 46);
         completePanel.SetActive(false);
-
-        // Pause
-        pausePanel = Dim(canvasObject.transform, "PausePanel");
-        pauseCard = Card(pausePanel.transform, "Card", new Vector2(820f, 800f));
-        Label(pauseCard, "Title", "PAUSED", 84, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 295f), new Vector2(780f, 120f), accentColor);
-        MakeButton(pauseCard, "ResumeButton", "RESUME", 52, new Vector2(0.5f, 0.5f), new Vector2(0f, 150f), new Vector2(520f, 115f), primaryColor, Resume);
-        MakeButton(pauseCard, "RetryButton", "RETRY LEVEL", 52, new Vector2(0.5f, 0.5f), new Vector2(0f, 15f), new Vector2(520f, 115f), secondaryColor, OnRetry);
-        soundLabel = MakeButton(pauseCard, "SoundButton", "SOUND: ON", 48, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(520f, 115f), secondaryColor, () => ToggleSetting("sound")).GetComponentInChildren<Text>();
-        vibrationLabel = MakeButton(pauseCard, "VibrationButton", "VIBRATION: ON", 48, new Vector2(0.5f, 0.5f), new Vector2(0f, -255f), new Vector2(520f, 115f), secondaryColor, () => ToggleSetting("vibration")).GetComponentInChildren<Text>();
-        pausePanel.SetActive(false);
     }
 
-    RectTransform Rect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 position, Vector2 size)
+    // ---------- animation ----------
+    IEnumerator RevealStars(int stars)
     {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = anchorMin;
-        rt.anchorMax = anchorMax;
-        rt.pivot = new Vector2(anchorMin == anchorMax ? anchorMin.x : 0.5f, anchorMin == anchorMax ? anchorMin.y : 0.5f);
-        rt.anchoredPosition = position;
-        rt.sizeDelta = size;
-        return rt;
+        foreach (Image star in starFills) star.gameObject.SetActive(false);
+        yield return new WaitForSecondsRealtime(0.3f);
+        for (int i = 0; i < stars && i < starFills.Length; i++)
+        {
+            starFills[i].gameObject.SetActive(true);
+            StartCoroutine(PopIn(starFills[i].transform, 0.3f));
+            if (AudioManager.I != null) AudioManager.I.PlayClick();
+            yield return new WaitForSecondsRealtime(0.22f);
+        }
     }
 
-    Text Label(Transform parent, string name, string text, int size, TextAnchor alignment, Vector2 anchor, Vector2 position, Vector2 box, Color color)
+    IEnumerator Confetti()
     {
-        RectTransform rt = Rect(name, parent, anchor, anchor, position, box);
-        Text label = rt.gameObject.AddComponent<Text>();
-        label.font = font;
-        label.text = text;
-        label.fontSize = size;
-        label.fontStyle = FontStyle.Bold;
-        label.alignment = alignment;
-        label.color = color;
-        label.raycastTarget = false;
-        label.horizontalOverflow = HorizontalWrapMode.Overflow;
-        Outline outline = rt.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0f, 0f, 0f, 0.75f);
-        outline.effectDistance = new Vector2(3f, -3f);
-        return label;
-    }
-
-    GameObject MakeButton(Transform parent, string name, string text, int size, Vector2 anchor, Vector2 position, Vector2 box, Color color, UnityAction onClick)
-    {
-        RectTransform rt = Rect(name, parent, anchor, anchor, position, box);
-        Image image = rt.gameObject.AddComponent<Image>();
-        image.color = color;
-        Button button = rt.gameObject.AddComponent<Button>();
-        ColorBlock colors = button.colors;
-        colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
-        button.colors = colors;
-        button.onClick.AddListener(() => { if (AudioManager.I != null) AudioManager.I.PlayClick(); });
-        button.onClick.AddListener(onClick);
-        Text label = Label(rt, "Label", text, size, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, box, Color.white);
-        label.raycastTarget = false;
-        return rt.gameObject;
-    }
-
-    GameObject Dim(Transform parent, string name)
-    {
-        RectTransform rt = Rect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        Image image = rt.gameObject.AddComponent<Image>();
-        image.color = new Color(0f, 0f, 0f, 0.55f);
-        return rt.gameObject;
-    }
-
-    RectTransform Card(Transform parent, string name, Vector2 size)
-    {
-        RectTransform rt = Rect(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
-        Image image = rt.gameObject.AddComponent<Image>();
-        image.color = panelColor;
-        return rt;
+        Color[] colors = { UIKit.Yellow, new Color(1f, 0.3f, 0.6f), UIKit.Cyan, new Color(0.4f, 0.9f, 0.3f), new Color(1f, 0.45f, 0.2f), UIKit.Purple };
+        const int count = 70;
+        RectTransform[] bits = new RectTransform[count];
+        Vector2[] velocity = new Vector2[count];
+        float[] spin = new float[count];
+        for (int i = 0; i < count; i++)
+        {
+            bits[i] = UIKit.Rect("Confetti", completePanel.transform, new Vector2(0.5f, 0.5f), new Vector2(Random.Range(-900f, 900f), Random.Range(560f, 900f)), new Vector2(Random.Range(14f, 26f), Random.Range(26f, 44f)));
+            Image image = bits[i].gameObject.AddComponent<Image>();
+            image.color = colors[i % colors.Length];
+            image.raycastTarget = false;
+            velocity[i] = new Vector2(Random.Range(-80f, 80f), Random.Range(-520f, -300f));
+            spin[i] = Random.Range(-360f, 360f);
+            bits[i].localEulerAngles = new Vector3(0f, 0f, Random.Range(0f, 360f));
+        }
+        for (float t = 0f; t < 3f && completePanel.activeSelf; t += Time.unscaledDeltaTime)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                bits[i].anchoredPosition += velocity[i] * Time.unscaledDeltaTime;
+                bits[i].Rotate(0f, 0f, spin[i] * Time.unscaledDeltaTime);
+                velocity[i].x += Mathf.Sin(t * 3f + i) * 40f * Time.unscaledDeltaTime;
+            }
+            yield return null;
+        }
+        foreach (RectTransform bit in bits) if (bit != null) Destroy(bit.gameObject);
     }
 
     static IEnumerator Pop(Transform t, float amount, float time)

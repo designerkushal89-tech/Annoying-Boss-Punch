@@ -140,6 +140,7 @@ public class LevelManager : MonoBehaviour
     {
         if (e == null || !enemies.Contains(e)) return;
         SaveService.KO++;
+        SaveService.TotalKO++;
         if (ui != null) ui.SetKO(SaveService.KO, true);
 
         if (!completing && enemies.TrueForAll(x => x == null || x.IsKO) && WaveSpawner.PendingTotal <= 0)

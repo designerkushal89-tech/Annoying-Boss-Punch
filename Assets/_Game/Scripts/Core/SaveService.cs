@@ -49,6 +49,31 @@ public static class SaveService
         PlayerPrefs.Save();
     }
 
+    // Highest level the player may open, without needing the level count (used by glove unlocks).
+    public static int HighestReachedLevel => Mathf.Max(1, PlayerPrefs.GetInt(HighestUnlockedKey, 1));
+
+    // Knockouts across all levels, shown on the HUD badge.
+    public static int TotalKO
+    {
+        get => PlayerPrefs.GetInt("total_ko", 0);
+        set => PlayerPrefs.SetInt("total_ko", Mathf.Max(0, value));
+    }
+
+    public static int GetStars(int levelNumber) => PlayerPrefs.GetInt("stars_level_" + levelNumber, 0);
+
+    public static void RecordStars(int levelNumber, int stars)
+    {
+        if (stars > GetStars(levelNumber)) PlayerPrefs.SetInt("stars_level_" + levelNumber, Mathf.Clamp(stars, 0, 3));
+        PlayerPrefs.Save();
+    }
+
+    // Rate Us prompt: 0 = never answered, 1 = rated (never ask again).
+    public static bool HasRated
+    {
+        get => PlayerPrefs.GetInt("rated", 0) == 1;
+        set { PlayerPrefs.SetInt("rated", value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
     public static bool GetToggle(string key) => PlayerPrefs.GetInt(key, 1) == 1;
     public static void SetToggle(string key, bool on)
     {
