@@ -101,11 +101,16 @@ public class PrototypeHUD : MonoBehaviour
             else GUI.Button(FallbackButtonRect(), "PLAY AGAIN", ButtonStyle());
         }
         else
-            GUI.Label(new Rect(0, Screen.height - 92, Screen.width, 60), LevelHint(), CenteredStyle());
+            GUI.Label(new Rect(0, Screen.height - 92, Screen.width, 60), CurrentHintText(), CenteredStyle());
     }
 
-    string LevelHint()
+    string CurrentHintText()
     {
+        if (LevelManager.I != null && LevelManager.I.CurrentLevel != null)
+        {
+            LevelHint levelHint = LevelManager.I.CurrentLevel.GetComponent<LevelHint>();
+            if (levelHint != null && !string.IsNullOrEmpty(levelHint.hint)) return levelHint.hint;
+        }
         switch (currentLevel)
         {
             case 2: return "BREAK THE SHELLS, THEN FIGHT";
