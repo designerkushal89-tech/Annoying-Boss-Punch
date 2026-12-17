@@ -113,6 +113,10 @@ public class PrototypeHUD : MonoBehaviour
             case 4: return "HIT THE BOUNCING BOSSES";
             case 5: return "THE ARMORED BOSS TAKES TWO HITS";
             case 6: return "PUNCH THE BOSSES WHEN THEY POP UP";
+            case 7: return "HIT THEM MID-JUMP";
+            case 8: return "HIT THE KART DRIVERS";
+            case 9: return "SMASH THE ICE, THEN THE BOSS";
+            case 10: return "FINAL: 3-HIT BOSS + SKY BACKUP";
             default: return "TAP A BOSS TO PUNCH";
         }
     }
