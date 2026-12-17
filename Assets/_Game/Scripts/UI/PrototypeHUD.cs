@@ -117,6 +117,11 @@ public class PrototypeHUD : MonoBehaviour
             case 8: return "HIT THE KART DRIVERS";
             case 9: return "SMASH THE ICE, THEN THE BOSS";
             case 10: return "FINAL: 3-HIT BOSS + SKY BACKUP";
+            case 11: return "HIT EACH BUTTON TO OPEN ITS DOOR";
+            case 12: return "THEY KEEP COMING: KO ALL SIX";
+            case 13: return "KNOCK THE PILOTS OFF THEIR PLANES";
+            case 14: return "SMACK THE CUP OR PHONE, THEN KO";
+            case 15: return "SAVE THEM FROM THE UFOS";
             default: return "TAP A BOSS TO PUNCH";
         }
     }

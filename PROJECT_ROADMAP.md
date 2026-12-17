@@ -13,6 +13,7 @@ Android remains the delivery target. Iterate in Unity Play mode and Device Simul
 - **Prototype level data:** five level prefabs and `PrototypeLevelList.asset` are wired into `Prototype.unity`. The editor setup script prepares distinct mechanics and colored interactables for Levels 2-5, with a one-time startup request queued for the matching Unity editor. The HUD now shows a per-level hint for those mechanics. The setup was applied on 2026-12-17 after fixing a null `ButtonTrigger.onPressed` crash that had stopped the first run at Level 3; backups are in `ProjectBackups/FirstSlice_20261217_214939`. Levels 2-5 are not yet playtested.
 - **Level 6 (pop-up pipes):** added 2026-12-17 by `Level06PopUpPipesSetup.cs`. Four green pipes sit on the stage; each boss pops up on its own rhythm via `PopUpTarget` and has colliders off while hidden. Level_06 is entry 6 of `PrototypeLevelList.asset`, and the HUD hint reads "PUNCH THE BOSSES WHEN THEY POP UP". Not yet playtested.
 - **Levels 7-10:** added 2026-12-17 by `Levels07To10Setup.cs`: 7 trampolines (bouncing bosses), 8 karts on an oval track (PathMover), 9 bosses frozen in breakable ice, 10 finale (three-hit armored boss, two bouncing guards, two parachute reinforcements). `PrototypeLevelList.asset` now holds 10 levels and the HUD has hints for each. Not yet playtested.
+- **Levels 11-15:** added 2026-12-17 by `Levels11To15Setup.cs`: 11 door gauntlet (two button-opened doors), 12 wave rush (six bosses in total), 13 bosses riding planes, 14 bosses holding a cup or phone (two hits), 15 bosses floating in UFO beams. `PrototypeLevelList.asset` now holds 15 levels. Not yet playtested.
 
 ## Roadmap
 
@@ -23,7 +24,7 @@ Android remains the delivery target. Iterate in Unity Play mode and Device Simul
 | 2 | Stable game loop and level data | Level list, spawning, KO count, save/progress, retry and next-level flow work together | Wired; Device Simulator verified completion, next level, and saved-level resume. Retry still needs a fresh tap pass |
 | 3 | First content slice | Levels 1-5 have distinct layouts/mechanics and can be completed in sequence | In progress; Level 2-5 mechanics applied 2026-12-17, awaiting Device Simulator playtest |
 | 4 | Production UI and feedback | Safe-area HUD, pause/settings, retry/next screens, audio and hit feedback | Pending |
-| 5 | Expand content | Reusable mechanics and level prefabs support levels 6-50 with a sensible difficulty curve | Started; Levels 6-10 built 2026-12-17, not playtested |
+| 5 | Expand content | Reusable mechanics and level prefabs support levels 6-50 with a sensible difficulty curve | Started; Levels 6-15 built 2026-12-17, not playtested |
 | 6 | Android release pass | Updated APK installed and checked on the target phone; safe areas and performance reviewed | Pending |
 
 ## Next actions
@@ -31,8 +32,9 @@ Android remains the delivery target. Iterate in Unity Play mode and Device Simul
 1. Playtest Levels 2-5 in Device Simulator (setup applied 2026-12-17).
 2. Playtest Level 6: bosses hide fully under the stage, punches only land while shown, and Level 5 Next reaches Level 6.
 3. Playtest Levels 7-10: bounce height is reachable, karts stay on the stage, ice shatters before the boss can be hit, and Level 10 completes only after both parachute reinforcements are knocked out.
-4. Verify Retry, Next, the Level 2 reinforcement queue, the Level 3 door button, the Level 4 moving targets, and the Level 5 armored boss.
-5. Install the updated ragdoll APK on the Nothing phone when a device build/check is needed.
+4. Playtest Levels 11-15: doors hide the bosses until their button is hit, all six wave-rush bosses count, plane pilots are reachable, held items fly off on the first hit, and UFO beams look right.
+5. Verify Retry, Next, the Level 2 reinforcement queue, the Level 3 door button, the Level 4 moving targets, and the Level 5 armored boss.
+6. Install the updated ragdoll APK on the Nothing phone when a device build/check is needed.
 
 ## Scope notes
 
