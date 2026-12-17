@@ -20,6 +20,7 @@ public class LevelManager : MonoBehaviour
     readonly List<RagdollEnemy> enemies = new List<RagdollEnemy>();
     int levelIndex;
     bool completing;
+    Coroutine completeRoutine;   // stopped on reload so a stale Level Complete screen never opens on the next level
 
     void Awake()
     {
@@ -85,6 +86,11 @@ public class LevelManager : MonoBehaviour
             return;
         }
 
+        if (completeRoutine != null)
+        {
+            StopCoroutine(completeRoutine);
+            completeRoutine = null;
+        }
         if (CurrentLevel != null) Destroy(CurrentLevel);
         enemies.Clear();
         completing = false;
@@ -137,7 +143,7 @@ public class LevelManager : MonoBehaviour
         if (ui != null) ui.SetKO(SaveService.KO, true);
 
         if (!completing && enemies.TrueForAll(x => x == null || x.IsKO) && WaveSpawner.PendingTotal <= 0)
-            StartCoroutine(Complete());
+            completeRoutine = StartCoroutine(Complete());
     }
 
     IEnumerator Complete()
@@ -145,6 +151,8 @@ public class LevelManager : MonoBehaviour
         completing = true;
         SaveService.RecordLevelComplete(CurrentLevelNumber, SaveService.KO, levels.Count);
         yield return new WaitForSeconds(completeDelay);
+        GameEvents.RaiseLevelCompleted(CurrentLevelNumber);
         if (ui != null) ui.ShowComplete();
+        completeRoutine = null;
     }
 }

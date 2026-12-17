@@ -70,6 +70,7 @@ public class PunchController : MonoBehaviour
     IEnumerator Punch(Vector3 target, bool didHit, RaycastHit hit, Vector3 dir)
     {
         busy = true;
+        GameEvents.RaisePunchThrown();
         armPivot.LookAt(target);
         float length = Vector3.Distance(armPivot.position, target);
         yield return Stretch(restLength, length, outTime);
@@ -78,6 +79,7 @@ public class PunchController : MonoBehaviour
         {
             IHittable h = hit.collider.GetComponentInParent<IHittable>();
             if (h != null) h.OnHit(hit, (dir + Vector3.up * upBias).normalized * force);
+            GameEvents.RaisePunchLanded(hit.point, hit.collider.gameObject.layer == enemyLayer);
             if (hitVfx != null && hit.collider.gameObject.layer == enemyLayer)
                 Instantiate(hitVfx, hit.point, Quaternion.identity);
         }

@@ -52,7 +52,10 @@ public class RagdollEnemy : MonoBehaviour, IHittable
         {
             if (heldItem != null)
             {
-                heldItem.transform.SetParent(null, true);
+                // Keep the item inside the level so it is cleaned up when the level unloads.
+                Transform itemParent = LevelManager.I != null && LevelManager.I.CurrentLevel != null
+                    ? LevelManager.I.CurrentLevel.transform : null;
+                heldItem.transform.SetParent(itemParent, true);
                 heldItem.isKinematic = false;
                 heldItem.AddForce(impulse * 0.3f, ForceMode.Impulse);
                 heldItem = null;

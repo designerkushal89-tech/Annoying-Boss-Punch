@@ -17,6 +17,8 @@ Android remains the delivery target. Iterate in Unity Play mode and Device Simul
 - **Levels 16-50:** added 2026-12-17 by `Levels16To50Setup.cs`, which composes each level from the shared `LevelKit.cs` blocks (pipes, trampolines, karts, ice, walls, crates, pods, planes, UFOs, flyers, held items, waves). Difficulty rises through more bosses, faster motion and more hits; every fifth level is a milestone mix, Level 49 is the runner track (`CameraRail` now waits for bosses ahead, and `HideSceneObjectsWhileActive` hides the backdrop), and Level 50 is a five-hit giant boss. Each new level carries its HUD hint in a `LevelHint` component. `PrototypeLevelList.asset` now holds all 50 levels. Not yet playtested by hand.
 - **Automated smoke test:** `LevelSmokeTest.cs` (menu *Annoying Boss Punch > Test: Smoke Test All Levels*) plays every level in Play mode by hitting buttons, shells and bosses directly. On 2026-12-17 all 50 levels completed with no errors, no boss falling out of the world and every boss on screen. It checks logic only, not looks, aiming or difficulty; the report is written to `Logs/LevelSmokeTest.txt`.
 
+- **Production UI and feedback (Phase 4):** added 2026-12-17. `UIManager` now builds its own Canvas at runtime (legacy uGUI Text, no TMP resources needed): safe-area HUD with level, KO counter, pause button and hint, a first-level tap prompt, a Level Complete screen (Retry / Next, Play Again after Level 50) and a Pause screen (Resume, Retry, Sound, Vibration; Android Back / Esc). `AudioManager` plays swing, hit, KO, complete and click sounds synthesized by `ProceduralSfx` (real clips can be assigned later). `HitFeedback` adds camera shake, hit sparks, a short hit-stop on KO and phone vibration. `ProductionUISetup.cs` wired them into `Prototype.unity` and disabled the IMGUI `PrototypeHUD`. Fixed on the way: a stale Level Complete screen could open on the next level, and knocked-away cups and phones were left in the scene across levels. The smoke test passes all 50 levels with screenshots of the HUD, Pause and key levels.
+
 ## Roadmap
 
 | Order | Work | Acceptance checkpoint | Status |
@@ -25,7 +27,7 @@ Android remains the delivery target. Iterate in Unity Play mode and Device Simul
 | 1 | Humanoid character and ragdoll | Valid Humanoid FBX, reusable ragdoll prefab, characters in the launch scene | Implemented; Editor playthrough complete; APK awaits phone playthrough |
 | 2 | Stable game loop and level data | Level list, spawning, KO count, save/progress, retry and next-level flow work together | Wired; Device Simulator verified completion, next level, and saved-level resume. Retry still needs a fresh tap pass |
 | 3 | First content slice | Levels 1-5 have distinct layouts/mechanics and can be completed in sequence | In progress; Level 2-5 mechanics applied 2026-12-17, awaiting Device Simulator playtest |
-| 4 | Production UI and feedback | Safe-area HUD, pause/settings, retry/next screens, audio and hit feedback | Pending |
+| 4 | Production UI and feedback | Safe-area HUD, pause/settings, retry/next screens, audio and hit feedback | Implemented 2026-12-17; procedural placeholder sounds; needs a hand feel check on the phone |
 | 5 | Expand content | Reusable mechanics and level prefabs support levels 6-50 with a sensible difficulty curve | All 50 levels built 2026-12-17 and pass the automated smoke test; hand playtest and difficulty tuning still needed |
 | 6 | Android release pass | Updated APK installed and checked on the target phone; safe areas and performance reviewed | Pending |
 

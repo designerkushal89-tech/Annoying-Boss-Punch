@@ -26,7 +26,12 @@ public static class LevelSmokeTest
 
     static string ProjectRoot => Directory.GetParent(Application.dataPath).FullName;
 
-    enum Phase { WaitForManager, Settle, Hitting, Done }
+    enum Phase { WaitForManager, Settle, LevelShot, PauseShot, Hitting, CompleteShot, Done }
+
+    // Levels whose opening view is saved as Logs/Smoke_Lxx.png for a visual check.
+    static readonly int[] ShotLevels = { 1, 9, 13, 14, 23, 26, 43, 49, 50 };
+    static float realStart;
+    static bool shotTaken;
 
     static Phase phase;
     static int levelIndex;
@@ -58,11 +63,23 @@ public static class LevelSmokeTest
 
         string pending = Path.Combine(ProjectRoot, "ProjectSettings", PendingFileName);
         if (!File.Exists(pending)) return;
-        EditorApplication.delayCall += () =>
+        EditorApplication.delayCall += StartWhenOtherSetupsAreDone;
+    }
+
+    // Other queued setup scripts (ProjectSettings/*.pending) run first, so the test sees their result.
+    static void StartWhenOtherSetupsAreDone()
+    {
+        string settings = Path.Combine(ProjectRoot, "ProjectSettings");
+        string pending = Path.Combine(settings, PendingFileName);
+        if (!File.Exists(pending) || EditorApplication.isPlayingOrWillChangePlaymode) return;
+        foreach (string file in Directory.GetFiles(settings, "*.pending"))
         {
-            if (File.Exists(pending)) File.Delete(pending);
-            Run();
-        };
+            if (Path.GetFileName(file) == PendingFileName) continue;
+            EditorApplication.delayCall += StartWhenOtherSetupsAreDone;
+            return;
+        }
+        File.Delete(pending);
+        Run();
     }
 
     [MenuItem("Annoying Boss Punch/Test: Smoke Test All Levels")]
@@ -113,14 +130,58 @@ public static class LevelSmokeTest
                 if (Time.time - phaseStart < SettleSeconds) return;
                 foreach (RagdollEnemy enemy in LevelEnemies())
                     if (!seenOnScreen.Contains(enemy)) levelIssues.Add("never on screen during the first " + SettleSeconds + " s: " + enemy.name);
+                if (Array.IndexOf(ShotLevels, levelIndex + 1) >= 0)
+                {
+                    Shot("Smoke_L" + (levelIndex + 1).ToString("00"));
+                    BeginRealWait(Phase.LevelShot);
+                    return;
+                }
+                if (levelIndex == 1 && UIManager.I != null)
+                {
+                    UIManager.I.Pause();
+                    BeginRealWait(Phase.PauseShot);
+                    return;
+                }
                 phase = Phase.Hitting;
                 phaseStart = Time.time;
+                return;
+
+            case Phase.LevelShot:
+                // ScreenCapture writes a later frame, so hold the level still until it has.
+                if (Time.realtimeSinceStartup - realStart < 1.0f) return;
+                phase = Phase.Hitting;
+                phaseStart = Time.time;
+                return;
+
+            case Phase.PauseShot:
+                float pauseElapsed = Time.realtimeSinceStartup - realStart;
+                if (!shotTaken && pauseElapsed > 0.6f) { Shot("Smoke_Pause"); shotTaken = true; }
+                if (pauseElapsed < 1.8f) return;
+                if (UIManager.I != null) UIManager.I.Resume();
+                Time.timeScale = 2f;
+                phase = Phase.Hitting;
+                phaseStart = Time.time;
+                return;
+
+            case Phase.CompleteShot:
+                float completeElapsed = Time.realtimeSinceStartup - realStart;
+                bool shown = UIManager.I != null && UIManager.I.IsCompleteShown;
+                if (!shotTaken && shown && completeElapsed > 0.5f) { Shot("Smoke_Complete"); shotTaken = true; realStart = Time.realtimeSinceStartup - 0.5f; }
+                if (shotTaken ? completeElapsed < 1.8f : completeElapsed < 6f) return;
+                if (!shotTaken) levelIssues.Add("Level Complete screen did not appear");
+                EndLevel(true, completeSeconds);
                 return;
 
             case Phase.Hitting:
                 WatchEnemies();
                 if (IsCompleting(manager))
                 {
+                    if (levelIndex == 0)
+                    {
+                        completeSeconds = Time.time - phaseStart;
+                        BeginRealWait(Phase.CompleteShot);
+                        return;
+                    }
                     EndLevel(true, Time.time - phaseStart);
                     return;
                 }
@@ -139,6 +200,22 @@ public static class LevelSmokeTest
                 }
                 return;
         }
+    }
+
+    static float completeSeconds;
+
+    static void BeginRealWait(Phase next)
+    {
+        phase = next;
+        realStart = Time.realtimeSinceStartup;
+        shotTaken = false;
+    }
+
+    static void Shot(string name)
+    {
+        string path = Path.Combine(ProjectRoot, "Logs", name + ".png");
+        if (File.Exists(path)) File.Delete(path);
+        ScreenCapture.CaptureScreenshot(path);
     }
 
     static void StartLevel(int index)
@@ -243,7 +320,7 @@ public static class LevelSmokeTest
 
     static void OnLog(string message, string stackTrace, LogType type)
     {
-        if (phase != Phase.Settle && phase != Phase.Hitting) return;
+        if (phase == Phase.WaitForManager || phase == Phase.Done) return;
         if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
             AddOnce(type + ": " + message.Split('\n')[0]);
     }

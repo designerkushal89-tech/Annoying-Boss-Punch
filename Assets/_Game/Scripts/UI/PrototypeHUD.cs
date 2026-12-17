@@ -1,7 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Temporary IMGUI HUD for the early playable loop. A Canvas/TMP HUD will replace it later.
+// Temporary IMGUI HUD from the early playable loop, replaced by the Canvas UI in UIManager.
+// The GameObject is disabled in Prototype.unity; kept for reference and as a fallback.
 public class PrototypeHUD : MonoBehaviour
 {
     GUIStyle style;
@@ -106,29 +107,7 @@ public class PrototypeHUD : MonoBehaviour
 
     string CurrentHintText()
     {
-        if (LevelManager.I != null && LevelManager.I.CurrentLevel != null)
-        {
-            LevelHint levelHint = LevelManager.I.CurrentLevel.GetComponent<LevelHint>();
-            if (levelHint != null && !string.IsNullOrEmpty(levelHint.hint)) return levelHint.hint;
-        }
-        switch (currentLevel)
-        {
-            case 2: return "BREAK THE SHELLS, THEN FIGHT";
-            case 3: return "PUNCH THE BUTTON TO OPEN THE DOOR";
-            case 4: return "HIT THE BOUNCING BOSSES";
-            case 5: return "THE ARMORED BOSS TAKES TWO HITS";
-            case 6: return "PUNCH THE BOSSES WHEN THEY POP UP";
-            case 7: return "HIT THEM MID-JUMP";
-            case 8: return "HIT THE KART DRIVERS";
-            case 9: return "SMASH THE ICE, THEN THE BOSS";
-            case 10: return "FINAL: 3-HIT BOSS + SKY BACKUP";
-            case 11: return "HIT EACH BUTTON TO OPEN ITS DOOR";
-            case 12: return "THEY KEEP COMING: KO ALL SIX";
-            case 13: return "KNOCK THE PILOTS OFF THEIR PLANES";
-            case 14: return "SMACK THE CUP OR PHONE, THEN KO";
-            case 15: return "SAVE THEM FROM THE UFOS";
-            default: return "TAP A BOSS TO PUNCH";
-        }
+        return LevelHints.For(currentLevel, LevelManager.I != null ? LevelManager.I.CurrentLevel : null);
     }
 
     GUIStyle CenteredStyle()
