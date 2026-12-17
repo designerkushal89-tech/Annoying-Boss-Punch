@@ -10,7 +10,7 @@ Android remains the delivery target. Iterate in Unity Play mode and Device Simul
 - **Editor gameplay check:** Unity Device Simulator Play mode confirmed all three ragdolls respond to punches, KO reaches 3/3, and the level-complete panel appears. This check needed no Android build.
 - **Updated Android build:** `Builds/AnnoyingBossPunch.apk`, created 2026-12-15. The updated build has not yet been installed and played on the phone.
 - **Progression loop:** save/unlock, KO counting, retry/next routing, and completion flow are wired. Device Simulator confirmed Level 1 completion, Next to Level 2, and resuming the saved Level 2 after Play Mode restart.
-- **Prototype level data:** five level prefabs and `PrototypeLevelList.asset` are wired into `Prototype.unity`. The editor setup script prepares distinct mechanics and colored interactables for Levels 2-5, with a one-time startup request queued for the matching Unity editor. The HUD now shows a per-level hint for those mechanics. These changes are not applied or playtested yet.
+- **Prototype level data:** five level prefabs and `PrototypeLevelList.asset` are wired into `Prototype.unity`. The editor setup script prepares distinct mechanics and colored interactables for Levels 2-5, with a one-time startup request queued for the matching Unity editor. The HUD now shows a per-level hint for those mechanics. The setup was applied on 2026-12-17 after fixing a null `ButtonTrigger.onPressed` crash that had stopped the first run at Level 3; backups are in `ProjectBackups/FirstSlice_20261217_214939`. Levels 2-5 are not yet playtested.
 
 ## Roadmap
 
@@ -19,14 +19,14 @@ Android remains the delivery target. Iterate in Unity Play mode and Device Simul
 | 0 | Android grey-box prototype | APK opens on the phone; tapping a boss punches it | Complete |
 | 1 | Humanoid character and ragdoll | Valid Humanoid FBX, reusable ragdoll prefab, characters in the launch scene | Implemented; Editor playthrough complete; APK awaits phone playthrough |
 | 2 | Stable game loop and level data | Level list, spawning, KO count, save/progress, retry and next-level flow work together | Wired; Device Simulator verified completion, next level, and saved-level resume. Retry still needs a fresh tap pass |
-| 3 | First content slice | Levels 1-5 have distinct layouts/mechanics and can be completed in sequence | In progress; Level 2-5 setup is prepared but not yet applied or playtested |
+| 3 | First content slice | Levels 1-5 have distinct layouts/mechanics and can be completed in sequence | In progress; Level 2-5 mechanics applied 2026-12-17, awaiting Device Simulator playtest |
 | 4 | Production UI and feedback | Safe-area HUD, pause/settings, retry/next screens, audio and hit feedback | Pending |
 | 5 | Expand content | Reusable mechanics and level prefabs support levels 6-50 with a sensible difficulty curve | Pending |
 | 6 | Android release pass | Updated APK installed and checked on the target phone; safe areas and performance reviewed | Pending |
 
 ## Next actions
 
-1. Open with Unity 6000.3.28f1; the queued editor setup will create backups and apply the prepared Level 2-5 mechanics, then playtest them in Device Simulator.
+1. Playtest Levels 2-5 in Device Simulator (setup applied 2026-12-17).
 2. Verify Retry, Next, the Level 2 reinforcement queue, the Level 3 door button, the Level 4 moving targets, and the Level 5 armored boss.
 3. Install the updated ragdoll APK on the Nothing phone when a device build/check is needed.
 

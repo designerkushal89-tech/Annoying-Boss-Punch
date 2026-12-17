@@ -45,3 +45,4 @@ ignore.conf
 
 # Large archives (>100MB GitHub limit)
 *.zip
+*.zip.meta

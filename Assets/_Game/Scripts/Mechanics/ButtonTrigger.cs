@@ -7,7 +7,7 @@ public class ButtonTrigger : MonoBehaviour, IHittable
 {
     public Renderer buttonRenderer;           // optional
     public Color pressedColor = Color.green;
-    public UnityEvent onPressed;
+    public UnityEvent onPressed = new UnityEvent();
 
     bool pressed;
 
@@ -16,6 +16,6 @@ public class ButtonTrigger : MonoBehaviour, IHittable
         if (pressed) return;
         pressed = true;
         if (buttonRenderer != null) buttonRenderer.material.color = pressedColor;
-        onPressed.Invoke();
+        onPressed?.Invoke();
     }
 }

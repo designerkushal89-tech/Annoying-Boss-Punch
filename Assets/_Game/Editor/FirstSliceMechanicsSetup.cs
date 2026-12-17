@@ -35,9 +35,19 @@ public static class FirstSliceMechanicsSetup
         };
     }
 
+    static bool lastRunSucceeded;
+
+    // Batch-mode entry: Unity.exe -batchmode -projectPath . -executeMethod FirstSliceMechanicsSetup.RunBatch
+    public static void RunBatch()
+    {
+        BuildMechanicSlice();
+        EditorApplication.Exit(lastRunSucceeded ? 0 : 1);
+    }
+
     [MenuItem("Annoying Boss Punch/5. Build First Slice Mechanics (Levels 2-5)")]
     static void BuildMechanicSlice()
     {
+        lastRunSucceeded = false;
         if (Application.unityVersion != RequiredUnityVersion)
         {
             EditorUtility.DisplayDialog("Wrong Unity editor version", "This setup targets Unity " + RequiredUnityVersion + ". Current editor: " + Application.unityVersion + ".", "OK");
@@ -74,6 +84,7 @@ public static class FirstSliceMechanicsSetup
             BuildLevelFive();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            lastRunSucceeded = true;
             Debug.Log("First slice configured: L2 shells/reinforcements; L3 button/door; L4 moving targets; L5 armored final boss. Backups: " + backupDir);
             EditorUtility.DisplayDialog("First slice mechanics ready", "Level 2 has breakable shells and reinforcements. Level 3 has a punchable door button. Level 4 has moving targets. Level 5 has an armored final boss. Prefab backups were saved under ProjectBackups.", "OK");
         }
@@ -180,6 +191,7 @@ public static class FirstSliceMechanicsSetup
             buttonObject.GetComponent<Renderer>().sharedMaterial = buttonMaterial;
             ButtonTrigger button = buttonObject.AddComponent<ButtonTrigger>();
             button.buttonRenderer = buttonObject.GetComponent<Renderer>();
+            if (button.onPressed == null) button.onPressed = new UnityEngine.Events.UnityEvent();
             UnityEventTools.AddPersistentListener(button.onPressed, hinge.Open);
 
             PrefabUtility.SaveAsPrefabAsset(root, path);
