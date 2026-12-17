@@ -17,6 +17,7 @@ Completed:
 - Levels 7-10 built by `Assets/_Game/Editor/Levels07To10Setup.cs` on 2026-12-17: trampolines, karts, ice blocks, finale; PrototypeLevelList now has 10 levels; backups in ProjectBackups/Levels07To10_20261217_222439
 - Levels 11-15 built by `Assets/_Game/Editor/Levels11To15Setup.cs` on 2026-12-17: door gauntlet, wave rush, planes, held items, UFOs; PrototypeLevelList now has 15 levels; backups in ProjectBackups/Levels11To15_20261217_223512
 - Levels 16-50 built by `Assets/_Game/Editor/Levels16To50Setup.cs` (blocks in `LevelKit.cs`) on 2026-12-17; PrototypeLevelList now has all 50 levels; backups in ProjectBackups/Levels16To50_20261217_224723. New levels carry their hint in a `LevelHint` component; `CameraRail` waits for bosses ahead; `HideSceneObjectsWhileActive` hides the backdrop on the runner level
+- `Assets/_Game/Editor/LevelSmokeTest.cs` plays all levels automatically in Play mode; on 2026-12-17 all 50 completed with no errors, no fallen bosses and every boss on screen (logic only; looks and aiming still need a hand playtest)
 - `PrototypeHUD` now shows a short gameplay hint per level so players know to break shells, use the door button, hit moving bosses, or hit the armored boss twice
 - `RagdollEnemy` now checks for an Animator `Stagger` trigger before calling it, avoiding missing-parameter warnings on models without that trigger
 - Android APK rebuilt from the ragdoll scene at Builds/AnnoyingBossPunch.apk (50,575,531 bytes; 2026-12-15 02:10 local)
