@@ -429,9 +429,14 @@ public static class OfficeBossSetup
     }
 
     // ---------- level migration ----------
-    static int MigrateLevels(GameObject newPrefab)
+    public static StringBuilder Report => report;
+
+    static int MigrateLevels(GameObject newPrefab) =>
+        MigrateLevels(AssetDatabase.LoadAssetAtPath<GameObject>(OldPrefabPath), newPrefab);
+
+    // Swaps every instance of oldPrefab in the 50 level prefabs for newPrefab (see class comment).
+    public static int MigrateLevels(GameObject oldPrefab, GameObject newPrefab)
     {
-        GameObject oldPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OldPrefabPath);
         RagdollEnemy oldAssetEnemy = oldPrefab.GetComponent<RagdollEnemy>();
         RagdollEnemy newAssetEnemy = newPrefab.GetComponent<RagdollEnemy>();
         int total = 0;

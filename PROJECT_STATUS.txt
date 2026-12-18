@@ -35,6 +35,7 @@ In progress / next:
 - Bosses stand in a T-pose (no Animator controller yet); an idle animation would improve the look
 - New office boss and office arena (2026-12-18): Quaternius Suit_Male (CC0) recoloured like the mockups (yellow skin, white shirt, red tie, black suit) with Mixamo idle/yell/phone/stagger animations, swapped into all 50 levels (207 bosses) by Editor/OfficeBossSetup.cs; shared arena dressed with Kenney Furniture Kit props (CC0) and a light-blue tiled floor by Editor/OfficeEnvironmentSetup.cs. Smoke test: all 50 levels pass
 - The boss is still a generic low-poly model without facial expressions, the glove is still a sphere, and per-level themed scenes (gym, train, boat...) are not built; Design/Mockups/Levels shows the themed scene for most levels (rooftop UFO, office, gym, desert, bumper cars, stage...)
+- Low Poly Office boss (2026-12-18): all 207 bosses in the 50 levels swapped from the Quaternius model to PolygonalMind mesh_office_m_boss01 (Humanoid, pack texture on a URP Lit material, same Mixamo animations) by Editor/LowPolyBossSetup.cs; prefab Prefabs/Characters/RagdollEnemy_LowPolyBoss.prefab. Smoke test: 49 levels OK, Level 50 WARN (two Boss_Pipe bosses fell out of the world after KO). Bosses look slimmer than before; held cups/phones were moved to the new hand bone and need a visual check
 - Rebuild the APK so the phone gets the redesigned UI
 - Tune the 50-level difficulty curve after playtesting
 - Complete Android release and performance checks
