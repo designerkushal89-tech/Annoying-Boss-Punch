@@ -38,6 +38,9 @@ public static class AndroidApkBuild
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 throw new InvalidOperationException("Active build target is " + EditorUserBuildSettings.activeBuildTarget + ", not Android.");
 
+            // Include 32-bit ARMv7 so older phones (e.g. Galaxy M10) can install the APK.
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
+
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) throw new InvalidOperationException("No scenes are enabled in Build Settings.");
 
