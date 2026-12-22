@@ -23,7 +23,11 @@ public class PunchController : MonoBehaviour
 
     public static bool InputLocked;   // set by UI (popups, level complete)
 
+    public float armBackExtend = 3f;   // arm is lengthened backwards so its base stays off-screen
     float restLength;
+    Vector2 armBaseXY;
+    Vector3 armBasePos;
+    Vector3 gloveBaseScale;
     Quaternion restRotation;   // rest pose of the arm (set in the scene), restored after every punch
     bool busy;
     int enemyLayer;
@@ -32,6 +36,10 @@ public class PunchController : MonoBehaviour
     {
         if (cam == null) cam = Camera.main;
         restLength = arm.localScale.z;
+        armBaseXY = new Vector2(arm.localScale.x, arm.localScale.y);
+        armBasePos = arm.localPosition;
+        gloveBaseScale = glove.localScale;
+        SetLength(restLength);
         restRotation = armPivot.localRotation;
         enemyLayer = LayerMask.NameToLayer("Enemy");
     }
@@ -103,9 +111,17 @@ public class PunchController : MonoBehaviour
 
     void SetLength(float length)
     {
+        // The arm base is pushed back past the screen edge so the arm never looks cut off from the body.
         Vector3 s = arm.localScale;
-        s.z = length;
+        s.z = length + armBackExtend;
+        // keep the arm thicker with distance so it stays readable when stretched far
+        float far = Mathf.Clamp01((length - restLength) / 20f);
+        float thick = Mathf.Lerp(1f, 2.2f, far);
+        s.x = armBaseXY.x * thick;
+        s.y = armBaseXY.y * thick;
         arm.localScale = s;
+        arm.localPosition = armBasePos + new Vector3(0f, 0f, -armBackExtend);
+        glove.localScale = gloveBaseScale * thick;
         glove.localPosition = new Vector3(0f, 0f, length);
     }
 }

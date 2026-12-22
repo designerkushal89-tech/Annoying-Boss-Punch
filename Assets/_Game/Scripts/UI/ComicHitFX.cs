@@ -74,6 +74,7 @@ public class ComicHitFX : MonoBehaviour
         float now = Time.unscaledTime;
         combo = now - lastHitTime <= ComboWindow ? combo + 1 : 1;
         lastHitTime = now;
+        SpawnSpikes(point, 1f);
         string word = HitWords[wordIndex++ % HitWords.Length];
         Color color = WordColors[Random.Range(0, WordColors.Length)];
         Spawn(word, point, color, 92, 0.75f, Random.Range(-14f, 14f));
@@ -91,6 +92,64 @@ public class ComicHitFX : MonoBehaviour
         if (enemy != null && enemy.pelvis != null) point = enemy.pelvis.position + Vector3.up * 0.9f;
         Spawn("K.O.!", point, new Color(1f, 0.25f, 0.2f), 150, 1.0f, Random.Range(-8f, 8f));
         StartCoroutine(Flash());
+    }
+
+    // ---------- vector spike burst (procedural, no art needed) ----------
+    static Sprite spikeSprite;
+
+    static Sprite SpikeSprite()
+    {
+        if (spikeSprite != null) return spikeSprite;
+        const int N = 256;
+        const int Spikes = 14;
+        Texture2D tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+        Color[] px = new Color[N * N];
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Atan2(dy, dx);
+                // alternate long and short triangular spikes
+                float k = Mathf.Abs(Mathf.Repeat(a * Spikes / (2f * Mathf.PI), 1f) - 0.5f) * 2f; // 0 at spike tip, 1 between
+                int idx = Mathf.FloorToInt(Mathf.Repeat(a * Spikes / (2f * Mathf.PI), Spikes));
+                float outer = (idx % 2 == 0 ? 0.98f : 0.62f);
+                float edge = Mathf.Lerp(outer, 0.22f, k);
+                px[y * N + x] = new Color(1f, 1f, 1f, r <= edge ? 1f : 0f);
+            }
+        tex.SetPixels(px);
+        tex.Apply();
+        spikeSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
+        return spikeSprite;
+    }
+
+    void SpawnSpikes(Vector3 worldPoint, float scale)
+    {
+        if (root == null) return;
+        if (cam == null) cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(worldPoint);
+        if (screen.z < 0f) return;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out Vector2 local);
+        RectTransform rt = UIKit.Rect("Spikes", root, new Vector2(0.5f, 0.5f), local, new Vector2(360f, 360f) * scale);
+        Image img = rt.gameObject.AddComponent<Image>();
+        img.sprite = SpikeSprite();
+        img.raycastTarget = false;
+        rt.localEulerAngles = new Vector3(0f, 0f, Random.Range(0f, 360f));
+        StartCoroutine(AnimateSpikes(rt, img));
+    }
+
+    IEnumerator AnimateSpikes(RectTransform rt, Image img)
+    {
+        const float life = 0.32f;
+        for (float t = 0f; t < life && rt != null; t += Time.unscaledDeltaTime)
+        {
+            float p = t / life;
+            rt.localScale = Vector3.one * Mathf.Lerp(0.25f, 1.5f, 1f - (1f - p) * (1f - p));
+            img.color = new Color(1f, 0.97f, 0.8f, 0.95f * (1f - p * p));
+            yield return null;
+        }
+        if (rt != null) Destroy(rt.gameObject);
     }
 
     // ---------- effects ----------

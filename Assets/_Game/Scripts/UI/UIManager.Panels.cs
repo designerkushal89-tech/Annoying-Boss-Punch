@@ -359,7 +359,7 @@ public partial class UIManager
         CloseButton(card, size, RateLater);
 
         UIKit.Picture(card, "Boss", UIKit.Sprite("rate_boss"), new Vector2(-330f, 30f), new Vector2(390f, 378f));
-        UIKit.Label(card, "Question", "Enjoying\nAnnoying Boss Punch?", 62, UIKit.Navy, new Vector2(230f, 175f), new Vector2(660f, 170f), TextAnchor.MiddleCenter, null, 0f);
+        UIKit.Label(card, "Question", "Enjoying\nAnnoying Uncle Punch?", 62, UIKit.Navy, new Vector2(230f, 175f), new Vector2(660f, 170f), TextAnchor.MiddleCenter, null, 0f);
         UIKit.Label(card, "Ask", "Please take a moment to\nrate us on the store!", 40, new Color(0.25f, 0.3f, 0.45f), new Vector2(230f, 40f), new Vector2(660f, 110f), TextAnchor.MiddleCenter, null, 0f);
         Image starRow = UIKit.Round(card, "Stars", new Vector2(230f, -85f), new Vector2(600f, 120f), new Color(0.92f, 0.96f, 1f), 50f);
         for (int i = 0; i < 5; i++)

@@ -39,6 +39,7 @@ public static class AndroidApkBuild
                 throw new InvalidOperationException("Active build target is " + EditorUserBuildSettings.activeBuildTarget + ", not Android.");
 
             // Include 32-bit ARMv7 so older phones (e.g. Galaxy M10) can install the APK.
+            PlayerSettings.productName = "Annoying Uncle Punch";
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
 
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
