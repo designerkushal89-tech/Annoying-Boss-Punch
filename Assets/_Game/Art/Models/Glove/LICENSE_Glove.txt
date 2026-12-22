@@ -1,0 +1,3 @@
+BoxingGlove.obj / .mtl: original model generated for Annoying Boss Punch by Design/AssetScripts/make_glove.py.
+No third-party assets. CC0 1.0.
+Materials: GloveMain (recoloured per skin), GloveBand (white stripe).

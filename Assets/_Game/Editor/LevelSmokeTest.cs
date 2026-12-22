@@ -19,6 +19,7 @@ using UnityEngine;
 public static class LevelSmokeTest
 {
     const string RunKey = "LevelSmokeTest.Run";
+    const string OnlyKey = "LevelSmokeTest.Only";   // comma list of 1-based levels for a quick check; empty = all
     const string PendingFileName = "LevelSmokeTest.pending";
     const float SettleSeconds = 2.5f;
     const float TimeoutSeconds = 40f;
@@ -83,9 +84,36 @@ public static class LevelSmokeTest
         Run();
     }
 
+    // Quick check after a change: only a few levels (first, a middle one, a late one), not all 50.
+    [MenuItem("Annoying Boss Punch/Test: Quick Check (Levels 1, 13, 26)")]
+    static void RunQuick()
+    {
+        if (EditorApplication.isPlaying) return;
+        SessionState.SetString(OnlyKey, "1,13,26");
+        SessionState.SetBool(RunKey, true);
+        EditorApplication.isPlaying = true;
+    }
+
+    static List<int> OnlyLevels()
+    {
+        var list = new List<int>();
+        foreach (string part in SessionState.GetString(OnlyKey, "").Split(','))
+            if (int.TryParse(part.Trim(), out int n) && n >= 1 && n <= levelCount) list.Add(n - 1);
+        return list;
+    }
+
+    static int NextLevelIndex(int after)
+    {
+        List<int> only = OnlyLevels();
+        if (only.Count == 0) return after + 1 < levelCount ? after + 1 : -1;
+        foreach (int i in only) if (i > after) return i;
+        return -1;
+    }
+
     [MenuItem("Annoying Boss Punch/Test: Smoke Test All Levels")]
     static void Run()
     {
+        SessionState.SetString(OnlyKey, "");
         if (EditorApplication.isPlaying)
         {
             Debug.LogWarning("Stop Play mode before starting the level smoke test.");
@@ -123,7 +151,7 @@ public static class LevelSmokeTest
                 report.AppendLine("Level smoke test " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + " - " + levelCount + " levels");
                 failures = 0;
                 Time.timeScale = 2f;
-                StartLevel(0);
+                StartLevel(NextLevelIndex(-1));
                 return;
 
             case Phase.Settle:
@@ -247,7 +275,8 @@ public static class LevelSmokeTest
             foreach (string issue in levelIssues) report.AppendLine("    - " + issue);
         }
 
-        if (levelIndex + 1 < levelCount) StartLevel(levelIndex + 1);
+        int next = NextLevelIndex(levelIndex);
+        if (next >= 0) StartLevel(next);
         else Finish(null);
     }
 

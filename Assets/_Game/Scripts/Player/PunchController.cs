@@ -24,6 +24,7 @@ public class PunchController : MonoBehaviour
     public static bool InputLocked;   // set by UI (popups, level complete)
 
     float restLength;
+    Quaternion restRotation;   // rest pose of the arm (set in the scene), restored after every punch
     bool busy;
     int enemyLayer;
 
@@ -31,6 +32,7 @@ public class PunchController : MonoBehaviour
     {
         if (cam == null) cam = Camera.main;
         restLength = arm.localScale.z;
+        restRotation = armPivot.localRotation;
         enemyLayer = LayerMask.NameToLayer("Enemy");
     }
 
@@ -85,7 +87,7 @@ public class PunchController : MonoBehaviour
         }
 
         yield return Stretch(length, restLength, backTime);
-        armPivot.localRotation = Quaternion.identity;
+        armPivot.localRotation = restRotation;
         busy = false;
     }
 

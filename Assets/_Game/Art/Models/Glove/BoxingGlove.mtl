@@ -1,0 +1,5 @@
+newmtl GloveMain
+Kd 0.88 0.06 0.06
+
+newmtl GloveBand
+Kd 0.97 0.97 0.97
