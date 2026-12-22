@@ -50,7 +50,7 @@ public class PunchController : MonoBehaviour
             PrototypeHUD.HandleLockedTap(pointerPosition);
             return;
         }
-        if (IsPointerOverUI(pointerPosition)) return;
+        if (IsPointerOverUI()) return;
 
         bool validPosition = !float.IsNaN(pointerPosition.x) && !float.IsInfinity(pointerPosition.x) &&
                              !float.IsNaN(pointerPosition.y) && !float.IsInfinity(pointerPosition.y) &&
@@ -64,19 +64,9 @@ public class PunchController : MonoBehaviour
         StartCoroutine(Punch(target, didHit, hit, ray.direction));
     }
 
-    static readonly System.Collections.Generic.List<RaycastResult> uiHits = new System.Collections.Generic.List<RaycastResult>();
-
-    // Only real controls (buttons, sliders, toggles) swallow a tap. Plain labels and decorations such as the
-    // "TAP TO HIT" hint or the level title must not block the punch.
-    static bool IsPointerOverUI(Vector2 screenPosition)
+    static bool IsPointerOverUI()
     {
-        if (EventSystem.current == null) return false;
-        var data = new PointerEventData(EventSystem.current) { position = screenPosition };
-        uiHits.Clear();
-        EventSystem.current.RaycastAll(data, uiHits);
-        foreach (RaycastResult r in uiHits)
-            if (r.gameObject != null && r.gameObject.GetComponentInParent<UnityEngine.UI.Selectable>() != null) return true;
-        return false;
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 
     IEnumerator Punch(Vector3 target, bool didHit, RaycastHit hit, Vector3 dir)
